@@ -26,6 +26,7 @@ export interface Mascot {
   accent: string;
   quip: string;
   greeting: string;
+  bubbles: string[];
   index: string;
 }
 
@@ -43,6 +44,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#8a4b12',
     quip: 'Следит за дедлайнами и ревью. Иногда поглядывает и на твой вайб.',
     greeting: 'Сова-тимлид прилетела на ревью.',
+    bubbles: ['РЕВЬЮ В 10!', 'ГДЕ ДЕДЛАЙН?', 'LGTM, ПОЧТИ', 'ЕЩЁ РАЗОК?'],
     index: '01',
   },
   {
@@ -54,6 +56,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#1f7a52',
     quip: 'Находит баги даже там, где разработчик уже поставил галочку «проверено».',
     greeting: 'Кот-QA пришёл с лупой на охоту за багами.',
+    bubbles: ['А ТЕСТЫ ГДЕ?', 'БАГ ПОЙМАН!', 'А ЕСЛИ ТАК?', 'КРИТИЧНО!'],
     index: '02',
   },
   {
@@ -65,6 +68,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#0b5a82',
     quip: 'Собирает APK быстрее, чем ты успеваешь найти зарядку.',
     greeting: 'Дроид-разработчик пришёл с новым билдом.',
+    bubbles: ['APK СОБРАН', 'GRADLE ЖДЁТ', 'MIN SDK 24', 'KOTLIN? JAVA?'],
     index: '03',
   },
   {
@@ -76,6 +80,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#853800',
     quip: 'Верстает в четыре руки. Попробуй успеть за ним.',
     greeting: 'Кубик-фронтендер пришёл потыкать в вёрстку.',
+    bubbles: ['FLEX ВЛЕВО', 'PIXEL PERFECT', 'ГДЕ МАКЕТ?', 'HOVER OK'],
     index: '04',
   },
   {
@@ -87,6 +92,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#9c272c',
     quip: 'Пишет на Swift для iPhone. Зарядку всё равно ищи сам.',
     greeting: 'Птиц-iOS-разработчик прилетел с релизом.',
+    bubbles: ['SWIFT OK', 'XCODE ЖРЁТ', 'TESTFLIGHT!', 'ARC, ПРИВЕТ'],
     index: '05',
   },
   {
@@ -98,6 +104,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#234a8a',
     quip: 'Следит за базами данных и не даёт запросам разбежаться.',
     greeting: 'Кибер-кит-DBA приплыл проверить базы.',
+    bubbles: ['EXPLAIN ЭТО', 'ИНДЕКС ЕСТЬ', 'БЭКАП СНЯТ', 'БАЗА ЖИВА'],
     index: '06',
   },
   {
@@ -109,6 +116,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#5e4b08',
     quip: 'Тащит 5700 сервисов на Python. По выходным ползает по логам.',
     greeting: 'Змей-Python-бэкендер приполз проверить прод.',
+    bubbles: ['IMPORT THIS', 'PYTEST OK', 'GIL, ПРИВЕТ', 'PIP INSTALL?'],
     index: '07',
   },
   {
@@ -120,6 +128,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#4b28b8',
     quip: 'Обучает модель на твоих байтиках. Ты только не обижайся.',
     greeting: 'Робо-DS пришёл покормить модель.',
+    bubbles: ['LOSS ПАДАЕТ', 'ЭПОХА ПРОШЛА', 'OVERFIT? НЕТ', 'ГРАДИЕНТ ЖДЁТ'],
     index: '08',
   },
 ];

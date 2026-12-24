@@ -97,16 +97,15 @@ export interface TickResult {
 
 export const STORAGE_KEY = 'gopher-tamagotchi-v1';
 export const VISIT_DURATION = 14_000;
-export const VISIT_COOLDOWN = 45_000;
 export const SLEEP_DURATION = 12_000;
 const MAX_OFFLINE_SEC = 6 * 3600;
 const OFFLINE_FACTOR = 0.18;
 
 export const STAT_META: Record<StatKey, { label: string; short: string; hint: string; color: string }> = {
-  satiety: { label: 'Сытость', short: 'сытость', hint: 'шаурма и донаты', color: '#ff9d5c' },
-  vibe: { label: 'Вайб', short: 'вайб', hint: 'настроение и дерзость', color: '#ffd36e' },
-  energy: { label: 'Энергия', short: 'энергия', hint: 'сон и энергетики', color: '#9bdcff' },
-  clean: { label: 'Чистота кода', short: 'чистота', hint: 'ревью и рефакторинг', color: '#4fe08c' },
+  satiety: { label: 'Сытость', short: 'сытость', hint: 'шаурма и донаты', color: '#ffb35c' },
+  vibe: { label: 'Вайб', short: 'вайб', hint: 'настроение и дерзость', color: '#c8ff4d' },
+  energy: { label: 'Энергия', short: 'энергия', hint: 'сон и энергетики', color: '#8b6cff' },
+  clean: { label: 'Чистота кода', short: 'чистота', hint: 'ревью и рефакторинг', color: '#4ad7ff' },
 };
 
 export const STAT_KEYS: StatKey[] = ['satiety', 'vibe', 'energy', 'clean'];
@@ -324,10 +323,6 @@ export function getVisitorRemaining(state: GameState, now: number): number {
   return Math.max(0, Math.ceil((state.visitor.until - now) / 1000));
 }
 
-export function getVisitCooldown(state: GameState, id: MascotId, now: number): number {
-  const until = state.cooldowns[`visit:${id}`] ?? 0;
-  return Math.max(0, Math.ceil((until - now) / 1000));
-}
 
 export interface Mood {
   key: 'sleep' | 'derzko' | 'good' | 'meh' | 'sad' | 'angry';
@@ -867,14 +862,8 @@ export function visitMascot(state: GameState, id: MascotId, now: number): Transi
   if (state.sleeping) {
     return fail(state, 'Гофер спит', 'Разбуди его, чтобы позвать гостей.');
   }
-  if (state.visitor && now < state.visitor.until) {
-    const current = MASCOT_BY_ID[state.visitor.id];
-    return fail(state, `Гофер уже принимает гостя: ${current.name}`, 'Подожди, пока тот уйдёт.');
-  }
-  const cooldownUntil = state.cooldowns[`visit:${id}`] ?? 0;
-  if (cooldownUntil > now) {
-    const wait = Math.ceil((cooldownUntil - now) / 1000);
-    return fail(state, 'Этот гость уже заходил недавно', `Дадим Гоферу передохнуть. Приходи через ${wait} с.`);
+  if (state.visitor && now < state.visitor.until && state.visitor.id === id) {
+    return fail(state, `${mascot.name} уже в гостях`, 'Дайте ему ещё пару секунд.');
   }
 
   const effects: Partial<Stats> = { vibe: 6 };
@@ -884,7 +873,6 @@ export function visitMascot(state: GameState, id: MascotId, now: number): Transi
     stats,
     visitor: { id, until: now + VISIT_DURATION },
     visited: { ...state.visited, [id]: now },
-    cooldowns: { ...state.cooldowns, [`visit:${id}`]: now + VISIT_COOLDOWN },
     log: appendLog(state.log, `${mascot.greeting} Вайб +6.`, 'visit', now),
     totalActions: state.totalActions + 1,
   };

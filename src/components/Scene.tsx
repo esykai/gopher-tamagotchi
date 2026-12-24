@@ -117,8 +117,8 @@ function paintButtonIcon(canvas: HTMLCanvasElement, kind: 'feed' | 'play' | 'sle
   if (!ctx) return;
   const { width: w, height: h } = canvas;
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#10231c';
-  ctx.strokeStyle = '#10231c';
+  ctx.fillStyle = '#17122b';
+  ctx.strokeStyle = '#17122b';
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
@@ -132,7 +132,7 @@ function paintButtonIcon(canvas: HTMLCanvasElement, kind: 'feed' | 'play' | 'sle
     ctx.quadraticCurveTo(w * 0.12, h * 0.6, w * 0.5, h * 0.16);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#ffd36e';
+    ctx.strokeStyle = '#c8ff4d';
     ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.moveTo(w * 0.32, h * 0.64);
@@ -261,34 +261,34 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     composer.addPass(new OutputPass());
 
     /* ----------------------------- lights ------------------------------ */
-    scene.add(new THREE.HemisphereLight(0xffe7c2, 0x0a1f18, 0.62));
+    scene.add(new THREE.HemisphereLight(0xcfc4ff, 0x170d2b, 0.62));
 
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.62);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
     keyLight.position.set(3.5, 5.5, 6.5);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xffb7a0, 0.58);
+    const fillLight = new THREE.DirectionalLight(0x9a86ff, 0.62);
     fillLight.position.set(-5, 1, 4);
     scene.add(fillLight);
 
-    const violetLight = new THREE.PointLight(0xff5f6d, 14, 16, 2);
+    const violetLight = new THREE.PointLight(0x7c5cff, 15, 16, 2);
     violetLight.position.set(-4.2, 2.6, 3.6);
     scene.add(violetLight);
 
-    const limeLight = new THREE.PointLight(0xffd36e, 11, 14, 2);
+    const limeLight = new THREE.PointLight(0xc8ff4d, 10, 14, 2);
     limeLight.position.set(4.2, -2.4, 3.2);
     scene.add(limeLight);
 
-    const cyanLight = new THREE.PointLight(0x7fe2b0, 7, 12, 2);
-    cyanLight.position.set(-1.5, 3.4, 4.5);
+    const cyanLight = new THREE.PointLight(0x4ad7ff, 7, 12, 2);
+    cyanLight.position.set(0.5, 3.5, 4.5);
     scene.add(cyanLight);
 
     /* ------------------------ background pieces ------------------------ */
-    // Тёплое свечение под устройством
+    // Мягкое свечение под устройством
     const glowTex = makeRadialTexture([
-      [0, 'rgba(255,184,96,0.55)'],
-      [0.36, 'rgba(255,95,109,0.26)'],
-      [0.7, 'rgba(79,224,140,0.1)'],
+      [0, 'rgba(124,92,255,0.62)'],
+      [0.38, 'rgba(124,92,255,0.28)'],
+      [0.7, 'rgba(200,255,77,0.08)'],
       [1, 'rgba(0,0,0,0)'],
     ]);
     const glowMat = new THREE.MeshBasicMaterial({
@@ -335,10 +335,10 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
     const starMat = new THREE.PointsMaterial({
-      color: 0xffe1a8,
+      color: 0xd9ccff,
       size: 0.045,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       sizeAttenuation: true,
@@ -346,38 +346,6 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     });
     const starPoints = new THREE.Points(starGeo, starMat);
     scene.add(starPoints);
-
-    // Снегопад в 3D
-    const snowCount = 150;
-    const snowPositions = new Float32Array(snowCount * 3);
-    const snowDrifts = new Float32Array(snowCount * 2);
-    const snowRandom = (() => {
-      let seed = 4242;
-      return () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-      };
-    })();
-    for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = (snowRandom() - 0.5) * 10.4;
-      snowPositions[i * 3 + 1] = (snowRandom() - 0.5) * 7.2;
-      snowPositions[i * 3 + 2] = -3.2 + snowRandom() * 4.7;
-      snowDrifts[i * 2] = (snowRandom() - 0.5) * 0.32;
-      snowDrifts[i * 2 + 1] = 0.32 + snowRandom() * 0.55;
-    }
-    const snowGeo = new THREE.BufferGeometry();
-    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
-    const snowMat = new THREE.PointsMaterial({
-      color: 0xfff8ea,
-      size: 0.075,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      sizeAttenuation: true,
-      toneMapped: false,
-    });
-    const snowPoints = new THREE.Points(snowGeo, snowMat);
-    scene.add(snowPoints);
 
     /* --------------------------- device group -------------------------- */
     const deviceGroup = new THREE.Group();
@@ -395,17 +363,17 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     });
     shellGeo.translate(0, 0, -0.3);
     const shellMat = new THREE.MeshPhysicalMaterial({
-      color: 0xc53e4b,
-      roughness: 0.28,
-      metalness: 0.08,
+      color: 0x977dff,
+      roughness: 0.27,
+      metalness: 0.1,
       clearcoat: 1,
-      clearcoatRoughness: 0.14,
-      sheen: 0.55,
-      sheenColor: new THREE.Color(0xffd7a8),
+      clearcoatRoughness: 0.16,
+      sheen: 0.45,
+      sheenColor: new THREE.Color(0xffe3ff),
       sheenRoughness: 0.45,
-      envMapIntensity: 0.95,
-      emissive: new THREE.Color(0x3d0812),
-      emissiveIntensity: 0.32,
+      envMapIntensity: 0.85,
+      emissive: new THREE.Color(0x170a48),
+      emissiveIntensity: 0.3,
     });
     const shellMesh = new THREE.Mesh(shellGeo, shellMat);
     shellMesh.userData.action = 'pet';
@@ -414,19 +382,19 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     // Тёмная лицевая панель
     const faceGeo = roundedPanelGeometry(2.84, 3.58, 0.8);
     const faceMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0c211a,
-      roughness: 0.36,
-      metalness: 0.35,
-      clearcoat: 0.85,
+      color: 0x120f26,
+      roughness: 0.34,
+      metalness: 0.45,
+      clearcoat: 0.9,
       clearcoatRoughness: 0.24,
-      envMapIntensity: 0.8,
-      emissive: new THREE.Color(0x06140e),
+      envMapIntensity: 0.9,
+      emissive: new THREE.Color(0x080518),
       emissiveIntensity: 0.3,
     });
     // Тонкая светящаяся окантовка лицевой панели (чуть больше панели, выглядывает по краю)
     const faceOutline = new THREE.Mesh(
       roundedPanelGeometry(2.94, 3.68, 0.85),
-      new THREE.MeshBasicMaterial({ color: 0xffd36e, transparent: true, opacity: 0.82, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0xc8ff4d, transparent: true, opacity: 0.72, toneMapped: false }),
     );
     faceOutline.position.set(0, 0.2, 0.584);
     deviceGroup.add(faceOutline);
@@ -439,7 +407,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     const screenFrame = new THREE.Mesh(
       roundedPanelGeometry(2.38, 2.08, 0.52),
       new THREE.MeshPhysicalMaterial({
-        color: 0x07130f,
+        color: 0x06060f,
         roughness: 0.16,
         metalness: 0.55,
         clearcoat: 1,
@@ -489,7 +457,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     // Шильдик
     const brand = makeLabelTexture(
       'ГОФЕР 3000',
-      { color: '#ffdd9e', size: 46, weight: 700, family: 'display', tracking: 3 },
+      { color: '#d9d1ff', size: 46, weight: 700, family: 'display', tracking: 3 },
       640,
       96,
     );
@@ -500,9 +468,9 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
 
     // Кнопки
     const buttonDefs: Array<{ action: ActionKey; x: number; color: number; emissive: number; label: string }> = [
-      { action: 'feed', x: -0.8, color: 0xffd36e, emissive: 0xd99a2e, label: 'КОРМ' },
-      { action: 'play', x: 0, color: 0x5fe091, emissive: 0x30b96b, label: 'ИГРА' },
-      { action: 'sleep', x: 0.8, color: 0x9bdcff, emissive: 0x4aa8e0, label: 'СОН' },
+      { action: 'feed', x: -0.8, color: 0xffb35c, emissive: 0xff8a3d, label: 'КОРМ' },
+      { action: 'play', x: 0, color: 0xc8ff4d, emissive: 0xa8e62d, label: 'ИГРА' },
+      { action: 'sleep', x: 0.8, color: 0x8b6cff, emissive: 0x6f4dff, label: 'СОН' },
     ];
     interface ButtonEntry {
       action: ActionKey;
@@ -544,7 +512,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       deviceGroup.add(group);
       buttons.push({ action: def.action, group, bodyMat, targetScale: 1 });
 
-      const label = makeLabelTexture(def.label, { color: '#f6e2bd', size: 42, weight: 700, family: 'body', tracking: 2 }, 384, 96);
+      const label = makeLabelTexture(def.label, { color: '#cfc7f5', size: 42, weight: 700, family: 'body', tracking: 2 }, 384, 96);
       const labelMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.72, 0.18),
         new THREE.MeshBasicMaterial({ map: label.texture, transparent: true, depthWrite: false, toneMapped: false }),
@@ -555,7 +523,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
 
     // Винтики
     const screwGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.03, 20);
-    const screwMat = new THREE.MeshStandardMaterial({ color: 0xf0cd92, roughness: 0.3, metalness: 0.85 });
+    const screwMat = new THREE.MeshStandardMaterial({ color: 0xbfb0f5, roughness: 0.3, metalness: 0.8 });
     for (const [sx, sy] of [
       [-1.17, 1.74],
       [1.17, 1.74],
@@ -569,7 +537,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     }
 
     // Динамик снизу
-    const speakerMat = new THREE.MeshStandardMaterial({ color: 0x0b1f18, roughness: 0.5, metalness: 0.4 });
+    const speakerMat = new THREE.MeshStandardMaterial({ color: 0x1a1430, roughness: 0.5, metalness: 0.4 });
     for (let i = -1; i <= 1; i++) {
       const slot = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.075, 0.06, 4, 0.035), speakerMat);
       slot.position.set(i * 0.42, -2.0, 0.575);
@@ -578,14 +546,14 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
 
     // Брелок-петля
     const loopMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffd36e,
+      color: 0xc8ff4d,
       roughness: 0.24,
-      metalness: 0.25,
+      metalness: 0.12,
       clearcoat: 1,
       clearcoatRoughness: 0.1,
-      emissive: new THREE.Color(0xb9822e),
-      emissiveIntensity: 0.3,
-      envMapIntensity: 1.15,
+      emissive: new THREE.Color(0x9fd62c),
+      emissiveIntensity: 0.22,
+      envMapIntensity: 1.1,
     });
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.085, 22, 56), loopMat);
     loop.position.set(0, 2.64, -0.08);
@@ -609,21 +577,21 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     const makeCoin = (): THREE.Group => {
       const g = new THREE.Group();
       const coinMat = new THREE.MeshPhysicalMaterial({
-        color: 0xffd36e,
+        color: 0xc8ff4d,
         roughness: 0.22,
-        metalness: 0.5,
+        metalness: 0.45,
         clearcoat: 1,
-        emissive: new THREE.Color(0xb9822e),
-        emissiveIntensity: 0.4,
-        envMapIntensity: 1.25,
+        emissive: new THREE.Color(0x9fd62c),
+        emissiveIntensity: 0.35,
+        envMapIntensity: 1.2,
       });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 36), coinMat);
       body.rotation.x = Math.PI / 2;
       g.add(body);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.026, 10, 36), new THREE.MeshStandardMaterial({ color: 0x5a3a12, roughness: 0.35, metalness: 0.35 }));
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.026, 10, 36), new THREE.MeshStandardMaterial({ color: 0x24310a, roughness: 0.35, metalness: 0.3 }));
       rim.position.z = 0.045;
       g.add(rim);
-      const letter = makeLabelTexture('Б', { color: '#5a3a12', size: 84, weight: 800, family: 'body' }, 128, 128);
+      const letter = makeLabelTexture('Б', { color: '#24310a', size: 84, weight: 800, family: 'body' }, 128, 128);
       const letterMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.24, 0.24),
         new THREE.MeshBasicMaterial({ map: letter.texture, transparent: true, depthWrite: false, toneMapped: false }),
@@ -648,9 +616,10 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     }
 
     const blobDefs: Array<{ color: number; pos: [number, number, number]; size: number; type: 'ico' | 'plus' | 'heart' }> = [
-      { color: 0x3fbf7a, pos: [-2.48, -1.32, -0.55], size: 0.82, type: 'ico' },
-      { color: 0xff5f6d, pos: [2.28, 2.28, -1.3], size: 0.85, type: 'heart' },
-      { color: 0xffb35c, pos: [2.58, -0.1, -1.35], size: 0.6, type: 'ico' },
+      { color: 0x7c5cff, pos: [-2.72, -1.28, -0.7], size: 0.9, type: 'ico' },
+      { color: 0xff7fb8, pos: [2.35, 2.28, -1.3], size: 0.85, type: 'heart' },
+      { color: 0xc8ff4d, pos: [-2.25, 2.4, -1.25], size: 0.9, type: 'plus' },
+      { color: 0xffb35c, pos: [2.95, -0.2, -1.45], size: 0.65, type: 'ico' },
     ];
 
     for (const def of blobDefs) {
@@ -709,127 +678,6 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       scene.add(g);
       floaters.push({ group: g, base: new THREE.Vector3(...def.pos), amplitude: 0.2, speed: 1.05, phase: def.pos[0] * 2.1, spin: def.type === 'plus' ? 0.35 : 0.55 });
     }
-
-    /* --------------------- новогодняя ёлка и подарки ------------------- */
-    const makeGiftBox = (w: number, h: number, d: number, boxColor: number, ribbonColor: number): THREE.Group => {
-      const gift = new THREE.Group();
-      const boxMat = new THREE.MeshPhysicalMaterial({
-        color: boxColor,
-        roughness: 0.42,
-        metalness: 0.05,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.35,
-        envMapIntensity: 0.8,
-      });
-      const ribbonMat = new THREE.MeshStandardMaterial({
-        color: ribbonColor,
-        roughness: 0.28,
-        metalness: 0.4,
-        emissive: new THREE.Color(ribbonColor),
-        emissiveIntensity: 0.18,
-      });
-      const box = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, 0.06), boxMat);
-      box.position.y = h / 2;
-      gift.add(box);
-      const ribbonA = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.035, d * 0.16), ribbonMat);
-      ribbonA.position.y = h / 2;
-      gift.add(ribbonA);
-      const ribbonB = new THREE.Mesh(new THREE.BoxGeometry(w * 0.16, h + 0.04, d + 0.03), ribbonMat);
-      ribbonB.position.y = h / 2;
-      gift.add(ribbonB);
-      const bowA = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 20), ribbonMat);
-      bowA.position.set(-0.09, h + 0.04, 0);
-      bowA.rotation.set(Math.PI / 2, 0, 0.55);
-      gift.add(bowA);
-      const bowB = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 20), ribbonMat);
-      bowB.position.set(0.09, h + 0.04, 0);
-      bowB.rotation.set(Math.PI / 2, 0, -0.55);
-      gift.add(bowB);
-      return gift;
-    };
-
-    const giftA = makeGiftBox(0.82, 0.54, 0.68, 0x2a9b68, 0xffd36e);
-    giftA.position.set(-2.62, -2.28, -2.15);
-    giftA.rotation.y = 0.36;
-    scene.add(giftA);
-    const giftB = makeGiftBox(0.52, 0.4, 0.46, 0xd94f5c, 0xfff3d6);
-    giftB.position.set(-2.0, -2.4, -1.72);
-    giftB.rotation.y = -0.34;
-    giftB.scale.setScalar(0.95);
-    scene.add(giftB);
-
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.16, 0.5, 12),
-      new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.82 }),
-    );
-    trunk.position.y = 0.25;
-    tree.add(trunk);
-
-    const leafMats = [
-      new THREE.MeshStandardMaterial({ color: 0x1f7d57, roughness: 0.58, metalness: 0.04, flatShading: true }),
-      new THREE.MeshStandardMaterial({ color: 0x278f64, roughness: 0.56, metalness: 0.04, flatShading: true }),
-    ];
-    const tiers: Array<[number, number, number, number]> = [
-      [0.88, 1.02, 0.92, 0],
-      [0.7, 0.9, 1.5, 1],
-      [0.52, 0.82, 2.04, 0],
-    ];
-    for (const [radius, height, y, matIndex] of tiers) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 11, 1), leafMats[matIndex]);
-      cone.position.y = y;
-      cone.rotation.y = y * 1.7;
-      tree.add(cone);
-    }
-
-    const ornamentColors = [0xff5f6d, 0xffd36e, 0xfff8ea, 0x9bdcff];
-    const ornamentMats = ornamentColors.map(
-      (color) =>
-        new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.22,
-          metalness: 0.35,
-          emissive: new THREE.Color(color),
-          emissiveIntensity: 0.38,
-        }),
-    );
-    const ornamentSpots: Array<[number, number, number, number]> = [
-      [0.56, 0.74, 0.3, 0.085],
-      [0.62, 0.7, 2.3, 0.075],
-      [0.52, 0.8, 4.2, 0.07],
-      [0.42, 1.24, 0.8, 0.08],
-      [0.45, 1.3, 2.7, 0.07],
-      [0.37, 1.22, 4.8, 0.068],
-      [0.28, 1.8, 0.3, 0.072],
-      [0.25, 1.88, 2.2, 0.064],
-      [0.22, 1.84, 4.1, 0.068],
-    ];
-    ornamentSpots.forEach(([radius, y, angle, size], index) => {
-      const ornament = new THREE.Mesh(
-        new THREE.SphereGeometry(size, 18, 14),
-        ornamentMats[index % ornamentMats.length],
-      );
-      ornament.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-      tree.add(ornament);
-    });
-
-    const treeStar = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.17, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0xffe6a0,
-        roughness: 0.25,
-        metalness: 0.35,
-        emissive: new THREE.Color(0xffc34f),
-        emissiveIntensity: 1.6,
-      }),
-    );
-    treeStar.position.y = 2.58;
-    tree.add(treeStar);
-
-    tree.position.set(2.86, -2.42, -2.3);
-    tree.rotation.y = -0.4;
-    tree.scale.setScalar(0.98);
-    scene.add(tree);
 
     /* --------------------------- particles ----------------------------- */
     const pPositions = new Float32Array(MAX_PARTICLES * 3);
@@ -1170,25 +1018,6 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       starPoints.rotation.y = t * 0.012 * motion;
       starPoints.rotation.z = Math.sin(t * 0.08) * 0.03 * motion;
       glowMesh.material.opacity = 0.5 + Math.sin(t * 1.2) * 0.06 * motion;
-      treeStar.rotation.y += dt * 0.9 * motion;
-      tree.rotation.z = Math.sin(t * 0.55) * 0.012 * motion;
-
-      // Снегопад
-      if (motion > 0) {
-        const snowArray = snowGeo.attributes.position.array as Float32Array;
-        for (let i = 0; i < snowCount; i++) {
-          const ix = i * 3;
-          snowArray[ix] += snowDrifts[i * 2] * dt;
-          snowArray[ix + 1] -= snowDrifts[i * 2 + 1] * dt;
-          if (snowArray[ix + 1] < -3.7) {
-            snowArray[ix + 1] = 3.9;
-            snowArray[ix] = Math.sin(i * 12.9898) * 5.2;
-          }
-          if (snowArray[ix] > 5.4) snowArray[ix] = -5.4;
-          if (snowArray[ix] < -5.4) snowArray[ix] = 5.4;
-        }
-        snowGeo.attributes.position.needsUpdate = true;
-      }
 
       // Частицы
       let anyAlive = false;
@@ -1240,8 +1069,8 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       }
 
       // Мягкое «дыхание» света
-      violetLight.intensity = 14 + Math.sin(t * 0.9) * 2.2 * motion;
-      limeLight.intensity = 11 + Math.sin(t * 1.1 + 1) * 1.8 * motion;
+      violetLight.intensity = 15 + Math.sin(t * 0.9) * 2.2 * motion;
+      limeLight.intensity = 10 + Math.sin(t * 1.1 + 1) * 1.8 * motion;
 
       composer.render();
     };

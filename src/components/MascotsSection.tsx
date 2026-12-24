@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Angry, ArrowUpRight, Frown, Laugh, Moon, type LucideIcon } from 'lucide-react';
 import { MASCOTS, type MascotId } from '../game/mascots';
 import { EMOTION_KEYS, EMOTION_LABELS, spriteFor, type Emotion } from '../game/sprites';
-import { getVisitCooldown, type GameState } from '../game/game';
+import { type GameState } from '../game/game';
 
 const EMOTION_ICONS: Record<Emotion, LucideIcon> = {
   joy: Laugh,
@@ -69,13 +69,13 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
             </h2>
             <p>
               Позови любого в гости: он появится на экране тамагочи на 14 секунд и поднимет Гоферу вайб. У каждого
-              соседа четыре настроения, переключай их прямо на карточке и выбирай, с кем встречать Новый год.
+              соседа четыре настроения, переключай их прямо на карточке и выбирай, кто зайдёт следующим.
             </p>
           </div>
           <div className="mascots-head-note" data-reveal style={{ '--reveal-delay': '90ms' } as CSSProperties}>
             <span className="note-number">08</span>
             <div>
-              <strong>соседей уже надели шапки</strong>
+              <strong>соседей уже готовы зайти</strong>
               <p>Каждый гость даёт +6 к вайбу и +7 к дерзости. Гости приходят на 14 секунд.</p>
             </div>
           </div>
@@ -84,8 +84,6 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
         <div className="mascots-grid">
           {MASCOTS.map((mascot, index) => {
             const isVisitor = state.visitor?.id === mascot.id;
-            const busyWithOther = Boolean(state.visitor) && !isVisitor;
-            const cooldown = getVisitCooldown(state, mascot.id, now);
             const sleeping = state.sleeping;
             const emotion = emotions[mascot.id] ?? 'joy';
             const emotionLabel = EMOTION_LABELS[emotion];
@@ -102,14 +100,6 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
               label = 'Гофер спит';
               disabled = true;
               hint = 'Разбуди Гофера, и гости смогут зайти';
-            } else if (busyWithOther) {
-              label = 'Гофер занят';
-              disabled = true;
-              hint = 'Дождись, пока текущий гость уйдёт';
-            } else if (cooldown > 0) {
-              label = `Заглянет через ${cooldown} с`;
-              disabled = true;
-              hint = 'Этот гость уже заходил недавно. Дадим Гоферу передохнуть.';
             }
 
             return (
@@ -167,8 +157,8 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
                 <div className="mascot-body">
                   <div className="mascot-name-row">
                     <h3>{mascot.name}</h3>
-                    <span className={`mascot-state ${isVisitor ? 'state-visiting' : cooldown > 0 ? 'state-resting' : ''}`}>
-                      {isVisitor ? 'в гостях' : cooldown > 0 ? 'отдыхает' : 'готов в гости'}
+                    <span className={`mascot-state ${isVisitor ? 'state-visiting' : ''}`}>
+                      {isVisitor ? 'в гостях' : 'готов в гости'}
                     </span>
                   </div>
                   <span className="mascot-role-inline">{mascot.role}</span>
@@ -193,7 +183,7 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
 
         <div className="how-strip" id="how" data-reveal>
           <div className="how-head">
-            <span className="micro-label micro-label-dark">правила зимнего ухода</span>
+            <span className="micro-label micro-label-dark">правила ухода</span>
             <h3>Как подружиться с Гофером</h3>
           </div>
           <ol className="how-steps">

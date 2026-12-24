@@ -138,7 +138,7 @@ export class TamagotchiDrawer {
       });
     }
 
-    const palette = ['#ffd36e', '#ff5f6d', '#4fe08c', '#9bdcff', '#fff8e8', '#ff9d5c'];
+    const palette = ['#c8ff4d', '#7c5cff', '#4ad7ff', '#ffb35c', '#ff7fb8', '#ffffff'];
     for (let i = 0; i < 90; i++) {
       this.confetti.push({
         x: random() * SCREEN_W,
@@ -256,8 +256,8 @@ export class TamagotchiDrawer {
       petY = 380 + (reducedMotion ? 0 : Math.sin(t * 1.1) * 5);
       rotation = 0.07;
       scale = 0.97;
-      filter = 'saturate(0.8) brightness(0.88)';
-      dim = 0.16;
+      filter = 'saturate(0.62) brightness(0.8)';
+      dim = 0.24;
     } else if (mood.key === 'sad' || mood.key === 'angry') {
       petY += 10;
     }
@@ -294,8 +294,8 @@ export class TamagotchiDrawer {
         petY = 356 + (380 - 356) * Math.min(1, k * 2.3) + idleBob * 0.2;
         rotation = 0.07 * Math.min(1, k * 2.2);
         scale = 1 - 0.03 * Math.min(1, k * 2.2);
-        filter = 'saturate(0.8) brightness(0.88)';
-        dim = 0.16 * Math.min(1, k * 2.2);
+        filter = 'saturate(0.62) brightness(0.8)';
+        dim = 0.24 * Math.min(1, k * 2.2);
       } else if (kind === 'wake') {
         const jump = Math.abs(Math.sin(k * Math.PI * 2)) * 40 * (1 - k * 0.4) * bounceMotion;
         petY -= jump;
@@ -320,14 +320,25 @@ export class TamagotchiDrawer {
       if (lines && lines.length > 0) bubbleText = lines[Math.floor(action.start / 997) % lines.length];
     }
 
-    // В покое Гофер иногда выдаёт короткие Go-приколы
-    if (!bubbleText && !sleeping && !visitor) {
-      const cycle = 13;
-      const phase = t % cycle;
-      if (phase > 4 && phase < 8.4) {
-        bubbleText = GO_BUBBLES[Math.floor(t / cycle) % GO_BUBBLES.length];
-        bubbleAge = phase - 4;
-        bubbleDuration = 4.4;
+    // В покое Гофер выдаёт короткие Go-приколы, а гость говорит своё
+    if (!bubbleText && !sleeping) {
+      if (visitor) {
+        const cycle = 7;
+        const phase = t % cycle;
+        if (phase > 1.4 && phase < 5.8) {
+          const lines = visitor.bubbles.length > 0 ? visitor.bubbles : GO_BUBBLES;
+          bubbleText = lines[Math.floor((t + visitor.id.charCodeAt(0)) / cycle) % lines.length];
+          bubbleAge = phase - 1.4;
+          bubbleDuration = 4.4;
+        }
+      } else {
+        const cycle = 13;
+        const phase = t % cycle;
+        if (phase > 4 && phase < 8.4) {
+          bubbleText = GO_BUBBLES[Math.floor(t / cycle) % GO_BUBBLES.length];
+          bubbleAge = phase - 4;
+          bubbleDuration = 4.4;
+        }
       }
     }
 
@@ -416,126 +427,77 @@ export class TamagotchiDrawer {
     return { owner, emotion: 'joy' };
   }
 
-  private drawMiniTree(ctx: CanvasRenderingContext2D, x: number, baseY: number, height: number, color: string): void {
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.fillRect(x - height * 0.035, baseY - height * 0.16, height * 0.07, height * 0.18);
-    const tiers: Array<[number, number, number]> = [
-      [height * 0.3, baseY - height * 0.08, height * 0.42],
-      [height * 0.24, baseY - height * 0.36, height * 0.36],
-      [height * 0.17, baseY - height * 0.64, height * 0.3],
-    ];
-    for (const [halfWidth, y, h] of tiers) {
-      ctx.beginPath();
-      ctx.moveTo(x, y - h);
-      ctx.lineTo(x + halfWidth, y);
-      ctx.lineTo(x - halfWidth, y);
-      ctx.closePath();
-      ctx.fill();
-    }
-    const lights: Array<[number, number, string]> = [
-      [-0.1, 0.3, '#ffd36e'],
-      [0.12, 0.42, '#ff5f6d'],
-      [-0.02, 0.55, '#9bdcff'],
-      [0.16, 0.22, '#fff8e8'],
-      [-0.2, 0.2, '#ff5f6d'],
-      [0.06, 0.72, '#ffd36e'],
-    ];
-    for (const [dx, fy, c] of lights) {
-      ctx.fillStyle = c;
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath();
-      ctx.arc(x + dx * height, baseY - fy * height, Math.max(2.2, height * 0.028), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
   private drawBackdrop(ctx: CanvasRenderingContext2D, t: number, reducedMotion: boolean): void {
     const bg = ctx.createLinearGradient(0, 0, 0, SCREEN_H);
-    bg.addColorStop(0, '#061a14');
-    bg.addColorStop(0.45, '#103528');
-    bg.addColorStop(0.78, '#0b271e');
-    bg.addColorStop(1, '#05120d');
+    bg.addColorStop(0, '#0d0f38');
+    bg.addColorStop(0.45, '#2a1a6d');
+    bg.addColorStop(0.78, '#1c1250');
+    bg.addColorStop(1, '#0d0a2a');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 
-    // Тёплое сияние за спиной питомца
+    // Сияние за спиной питомца
     const sunX = 384;
-    const sunY = 316;
-    const sun = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 310);
-    sun.addColorStop(0, 'rgba(255,211,110,0.32)');
-    sun.addColorStop(0.45, 'rgba(255,95,109,0.15)');
-    sun.addColorStop(1, 'rgba(255,95,109,0)');
+    const sunY = 320;
+    const sun = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 300);
+    sun.addColorStop(0, 'rgba(200,255,77,0.34)');
+    sun.addColorStop(0.45, 'rgba(124,92,255,0.26)');
+    sun.addColorStop(1, 'rgba(124,92,255,0)');
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 
     ctx.save();
-    ctx.globalAlpha = 0.85;
-    ctx.strokeStyle = 'rgba(255,211,110,0.36)';
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = 'rgba(200,255,77,0.32)';
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.arc(sunX, sunY + 10, 208, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,248,232,0.1)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(sunX, sunY + 10, 246, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // Снег и звёздочки
-    const span = 460;
-    for (let i = 0; i < this.stars.length; i++) {
-      const star = this.stars[i];
-      const fall = reducedMotion ? 0 : t * (13 + star.speed * 14);
-      const y = 102 + (((star.y - 102 + fall) % span) + span) % span;
-      const x = star.x + (reducedMotion ? 0 : Math.sin(t * 0.7 + star.phase) * 9);
-      const edgeFade = Math.max(0, Math.min(1, Math.min((y - 102) / 40, (102 + span - y) / 40)));
-      const twinkle = reducedMotion ? 0.75 : 0.58 + 0.32 * Math.sin(t * star.speed + star.phase);
-      ctx.globalAlpha = Math.max(0, twinkle * edgeFade);
+    // Звёзды
+    for (const star of this.stars) {
+      const twinkle = reducedMotion ? 0.7 : 0.42 + 0.42 * Math.sin(t * star.speed + star.phase);
+      ctx.globalAlpha = Math.max(0.08, twinkle);
+      ctx.fillStyle = star.size > 3 ? '#c8ff4d' : '#ffffff';
       if (star.size > 3.6) {
-        ctx.fillStyle = '#ffd36e';
-        drawStar(ctx, x, y, star.size + 3.2, 4, 0.32);
+        drawStar(ctx, star.x, star.y, star.size + 3, 4, 0.32);
         ctx.fill();
       } else {
-        ctx.fillStyle = '#fff8e8';
         ctx.beginPath();
-        ctx.arc(x, y, star.size, 0, Math.PI * 2);
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
         ctx.fill();
       }
     }
     ctx.globalAlpha = 1;
 
-    // Ёлочки на горизонте
-    this.drawMiniTree(ctx, 86, 512, 108, '#0b3024');
-    this.drawMiniTree(ctx, 164, 505, 70, '#0d3528');
-    this.drawMiniTree(ctx, 668, 508, 118, '#0b3024');
-    this.drawMiniTree(ctx, 592, 502, 74, '#0d3528');
-
-    // Заснеженный «пол» с золотой сеткой
+    // Ретро-сетка пола
     const horizon = 486;
     const floor = ctx.createLinearGradient(0, horizon, 0, SCREEN_H);
-    floor.addColorStop(0, 'rgba(6,24,18,0)');
-    floor.addColorStop(0.35, 'rgba(6,24,18,0.72)');
-    floor.addColorStop(1, 'rgba(4,16,12,0.97)');
+    floor.addColorStop(0, 'rgba(13,10,42,0)');
+    floor.addColorStop(0.35, 'rgba(13,10,42,0.7)');
+    floor.addColorStop(1, 'rgba(8,6,26,0.96)');
     ctx.fillStyle = floor;
     ctx.fillRect(0, horizon, SCREEN_W, SCREEN_H - horizon);
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,211,110,0.18)';
+    ctx.strokeStyle = 'rgba(177,154,255,0.22)';
     ctx.lineWidth = 1.4;
     for (let i = 0; i < 7; i++) {
       const y = horizon + Math.pow((i + 1) / 7, 2) * 165;
-      ctx.globalAlpha = 0.55 + i * 0.06;
+      ctx.globalAlpha = 0.5 + i * 0.07;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(SCREEN_W, y);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(255,240,214,0.12)';
     for (let i = -6; i <= 6; i++) {
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = 0.45;
       ctx.beginPath();
       ctx.moveTo(SCREEN_W / 2 + i * 42, horizon);
       ctx.lineTo(SCREEN_W / 2 + i * 150, SCREEN_H);
@@ -545,9 +507,9 @@ export class TamagotchiDrawer {
 
     // Мягкое свечение горизонта
     const horizonGlow = ctx.createLinearGradient(0, horizon - 34, 0, horizon + 34);
-    horizonGlow.addColorStop(0, 'rgba(255,211,110,0)');
-    horizonGlow.addColorStop(0.5, 'rgba(255,211,110,0.2)');
-    horizonGlow.addColorStop(1, 'rgba(255,211,110,0)');
+    horizonGlow.addColorStop(0, 'rgba(200,255,77,0)');
+    horizonGlow.addColorStop(0.5, 'rgba(200,255,77,0.18)');
+    horizonGlow.addColorStop(1, 'rgba(200,255,77,0)');
     ctx.fillStyle = horizonGlow;
     ctx.fillRect(0, horizon - 34, SCREEN_W, 68);
   }
@@ -562,7 +524,7 @@ export class TamagotchiDrawer {
     const pulse = reducedMotion ? 1 : 0.65 + 0.35 * Math.sin(t * 3.2);
 
     ctx.save();
-    ctx.fillStyle = `rgba(255,211,110,${0.55 + 0.45 * pulse})`;
+    ctx.fillStyle = `rgba(200,255,77,${0.55 + 0.45 * pulse})`;
     ctx.beginPath();
     ctx.arc(48, 48, 7, 0, Math.PI * 2);
     ctx.fill();
@@ -580,7 +542,7 @@ export class TamagotchiDrawer {
     // Сердечки настроения
     for (let i = 0; i < 5; i++) {
       const filled = i < mood.hearts;
-      ctx.fillStyle = filled ? '#ff5f6d' : 'rgba(255,255,255,0.16)';
+      ctx.fillStyle = filled ? '#ff7fb8' : 'rgba(255,255,255,0.16)';
       drawHeart(ctx, 720 - i * 27, 36, 17);
       ctx.fill();
     }
@@ -611,9 +573,9 @@ export class TamagotchiDrawer {
     const width = ctx.measureText(label).width + 42;
     const x = SCREEN_W / 2 - width / 2;
     roundRect(ctx, x, 112, width, 36, 18);
-    ctx.fillStyle = '#fff8e8';
+    ctx.fillStyle = '#f7f4ff';
     ctx.fill();
-    ctx.strokeStyle = '#10231c';
+    ctx.strokeStyle = '#17122b';
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = accent;
@@ -649,9 +611,9 @@ export class TamagotchiDrawer {
     ctx.fill();
 
     roundRect(ctx, x0, y0, w, h, 22);
-    ctx.fillStyle = '#fff8e8';
+    ctx.fillStyle = '#f7f4ff';
     ctx.fill();
-    ctx.strokeStyle = '#10231c';
+    ctx.strokeStyle = '#17122b';
     ctx.lineWidth = 5;
     ctx.stroke();
 
@@ -661,20 +623,20 @@ export class TamagotchiDrawer {
     ctx.lineTo(-30, y0 + h + 20);
     ctx.lineTo(10, y0 + h - 3);
     ctx.closePath();
-    ctx.fillStyle = '#fff8e8';
+    ctx.fillStyle = '#f7f4ff';
     ctx.fill();
-    ctx.strokeStyle = '#10231c';
+    ctx.strokeStyle = '#17122b';
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(-13, y0 + h - 2);
     ctx.lineTo(7, y0 + h - 2);
-    ctx.strokeStyle = '#fff8e8';
+    ctx.strokeStyle = '#f7f4ff';
     ctx.lineWidth = 6;
     ctx.stroke();
 
-    ctx.fillStyle = '#10231c';
+    ctx.fillStyle = '#17122b';
     ctx.font = '800 24px Unbounded Variable, Unbounded, Manrope, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -717,7 +679,7 @@ export class TamagotchiDrawer {
     ctx.rotate(rotation);
     ctx.scale(scale, scale);
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#10231c';
+    ctx.strokeStyle = '#17122b';
     ctx.lineWidth = 5;
 
     // Лаваш
@@ -759,7 +721,7 @@ export class TamagotchiDrawer {
 
     ctx.globalAlpha = Math.min(1, (1 - k) * 6);
     ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-    ctx.fillStyle = '#ffd36e';
+    ctx.fillStyle = '#c8ff4d';
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.ellipse(x, 548, 26 * squash, 7, 0, 0, Math.PI * 2);
@@ -767,9 +729,9 @@ export class TamagotchiDrawer {
 
     ctx.beginPath();
     ctx.ellipse(x, y, 28 / squash, 28 * squash, reducedMotion ? 0 : k * 8, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffd36e';
+    ctx.fillStyle = '#c8ff4d';
     ctx.fill();
-    ctx.strokeStyle = '#10231c';
+    ctx.strokeStyle = '#17122b';
     ctx.lineWidth = 5;
     ctx.stroke();
 
@@ -783,7 +745,7 @@ export class TamagotchiDrawer {
       const trailX = petX - 250 + Math.max(0, k - i * 0.045) * 500;
       const trailBounce = Math.abs(Math.sin(Math.max(0, k - i * 0.045) * Math.PI * 4)) * 150 * (1 - k * 0.35);
       ctx.globalAlpha = Math.max(0, (1 - k) * 0.7 - i * 0.13);
-      ctx.fillStyle = i % 2 === 0 ? '#ff5f6d' : '#9bdcff';
+      ctx.fillStyle = i % 2 === 0 ? '#7c5cff' : '#4ad7ff';
       drawStar(ctx, trailX, 510 - trailBounce, 8 - i, 4, 0.35);
       ctx.fill();
     }
@@ -806,12 +768,12 @@ export class TamagotchiDrawer {
           const py = 500 - ((elapsed * (95 + (i % 4) * 24) + i * 47) % 340);
           const radius = 8 + (i % 4) * 5 + Math.sin(elapsed * 5 + i) * 2;
           ctx.globalAlpha = Math.max(0, 0.85 - k * 0.55);
-          ctx.strokeStyle = i % 3 === 0 ? '#4fe08c' : '#9bdcff';
+          ctx.strokeStyle = i % 3 === 0 ? '#c8ff4d' : '#8ee9ff';
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(px, py, radius, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.fillStyle = 'rgba(155,220,255,0.16)';
+          ctx.fillStyle = 'rgba(142,233,255,0.16)';
           ctx.fill();
           ctx.fillStyle = 'rgba(255,255,255,0.7)';
           ctx.beginPath();
@@ -823,7 +785,7 @@ export class TamagotchiDrawer {
           const px = 384 + Math.cos(angle) * radius;
           const py = 360 + Math.sin(angle) * radius * 0.62;
           ctx.globalAlpha = Math.max(0, 1 - k * 1.15);
-          ctx.fillStyle = kind === 'game' || kind === 'buy' ? ['#ffd36e', '#4fe08c', '#9bdcff', '#fff8e8'][i % 4] : ['#ffd36e', '#ff5f6d', '#4fe08c', '#fff8e8'][i % 4];
+          ctx.fillStyle = kind === 'game' || kind === 'buy' ? ['#ffd84d', '#c8ff4d', '#4ad7ff', '#ffffff'][i % 4] : ['#c8ff4d', '#ff7fb8', '#4ad7ff', '#ffffff'][i % 4];
           if (i % 2 === 0) {
             drawStar(ctx, px, py, 9 + (i % 3) * 3, 4, 0.38);
             ctx.fill();
@@ -837,7 +799,7 @@ export class TamagotchiDrawer {
           const angle = (i / count) * Math.PI * 2 + 0.3;
           const radius = 90 + k * (130 + (i % 3) * 36);
           ctx.globalAlpha = Math.max(0, 1 - k * 1.2);
-          ctx.fillStyle = i % 3 === 0 ? '#ffd36e' : i % 3 === 1 ? '#ffffff' : '#ff5f6d';
+          ctx.fillStyle = i % 3 === 0 ? '#c8ff4d' : i % 3 === 1 ? '#ffffff' : '#ff7fb8';
           drawStar(ctx, 384 + Math.cos(angle) * radius, 330 + Math.sin(angle) * radius * 0.72, 10 + (i % 3) * 3, 4, 0.36);
           ctx.fill();
         }
@@ -848,7 +810,7 @@ export class TamagotchiDrawer {
         const py = 440 - k * (150 + (i % 4) * 45) - i * 12;
         const size = 18 + (i % 3) * 9;
         ctx.globalAlpha = Math.max(0, 1 - k * 1.1) * (0.65 + (i % 3) * 0.15);
-        ctx.fillStyle = i % 3 === 0 ? '#ff5f6d' : i % 3 === 1 ? '#ff8fa3' : '#ffd36e';
+        ctx.fillStyle = i % 3 === 0 ? '#ff7fb8' : i % 3 === 1 ? '#ff9cc8' : '#ffd84d';
         drawHeart(ctx, px, py, size);
         ctx.fill();
       }
@@ -859,7 +821,7 @@ export class TamagotchiDrawer {
   private drawZzz(ctx: CanvasRenderingContext2D, t: number, x: number, y: number, reducedMotion: boolean): void {
     ctx.save();
     ctx.font = '800 34px Unbounded Variable, Unbounded, Manrope, sans-serif';
-    ctx.fillStyle = '#ffd36e';
+    ctx.fillStyle = '#c8ff4d';
     ctx.textAlign = 'center';
     for (let i = 0; i < 3; i++) {
       const phase = reducedMotion ? i * 0.3 : (t * 0.32 + i * 0.3) % 1;
@@ -911,16 +873,16 @@ export class TamagotchiDrawer {
     const text = 'LEVEL UP!';
     const textWidth = ctx.measureText(text).width;
     roundRect(ctx, -textWidth / 2 - 34, -52, textWidth + 68, 92, 26);
-    ctx.fillStyle = 'rgba(4,16,12,0.55)';
+    ctx.fillStyle = 'rgba(8,6,28,0.6)';
     ctx.fillRect(-textWidth / 2 - 28, -44, textWidth + 64, 92);
     roundRect(ctx, -textWidth / 2 - 34, -52, textWidth + 68, 92, 26);
-    ctx.fillStyle = '#ffd36e';
+    ctx.fillStyle = '#c8ff4d';
     ctx.fill();
-    ctx.strokeStyle = '#10231c';
+    ctx.strokeStyle = '#17122b';
     ctx.lineWidth = 6;
     ctx.stroke();
 
-    ctx.fillStyle = '#10231c';
+    ctx.fillStyle = '#17122b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 0, 0);
@@ -935,9 +897,9 @@ export class TamagotchiDrawer {
 
     ctx.save();
     roundRect(ctx, x, y, w, h, 20);
-    ctx.fillStyle = 'rgba(5,20,15,0.78)';
+    ctx.fillStyle = 'rgba(8,7,26,0.72)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,236,200,0.14)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
@@ -951,11 +913,11 @@ export class TamagotchiDrawer {
       ctx.font = '700 11px Manrope Variable, Manrope, sans-serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(255,246,230,0.72)';
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
       ctx.fillText(meta.short.toUpperCase(), colX, y + 18);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#fff8e8';
+      ctx.fillStyle = '#f7f4ff';
       ctx.font = '800 12px Manrope Variable, Manrope, sans-serif';
       ctx.fillText(String(value), colX + colW - 22, y + 18);
 

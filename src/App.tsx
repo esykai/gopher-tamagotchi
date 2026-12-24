@@ -283,9 +283,6 @@ export default function App() {
               <section className="panel care-panel">
                 <div className="panel-head">
                   <span className="micro-label">пульт заботы</span>
-                  <span className="panel-meta panel-meta-live">
-                    <span className="live-dot" /> онлайн
-                  </span>
                 </div>
 
                 {!state.welcomed && (
