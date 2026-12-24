@@ -31,13 +31,11 @@ import { SHOP_ICONS } from './components/shopIcons';
 import { useGame } from './game/useGame';
 import { GO_JOKES } from './game/goJokes';
 import { GOPHER, MASCOT_BY_ID, type MascotId } from './game/mascots';
-import { spriteFor } from './game/sprites';
 import {
   ACTION_CONFIG,
   SHOP_BY_ID,
   STAT_KEYS,
   STAT_META,
-  VISIT_DURATION,
   formatEffects,
   getLevelInfo,
   getMood,
@@ -84,7 +82,19 @@ const TOAST_ICONS: Record<string, LucideIcon> = {
 
 export default function App() {
   const game = useGame();
-  const { state, now, toast } = game;
+  const {
+    state,
+    now,
+    toast,
+    act,
+    pet,
+    buy,
+    visit,
+    finishGame,
+    dismissWelcome,
+    dismissToast,
+    toggleMute,
+  } = game;
   const [shopOpen, setShopOpen] = useState(false);
   const [gameOpen, setGameOpen] = useState(false);
   const [hoverAction, setHoverAction] = useState<ActionKey | 'pet' | null>(null);
@@ -96,53 +106,49 @@ export default function App() {
   const ToastIcon = toast ? TOAST_ICONS[toast.tone] ?? Info : Info;
   const visitorSeconds = state.visitor ? Math.max(1, Math.ceil((state.visitor.until - now) / 1000)) : 0;
   const visitorMascot = state.visitor ? MASCOT_BY_ID[state.visitor.id] : null;
-  const visitorSprite = visitorMascot ? spriteFor(visitorMascot.id, 'joy') ?? visitorMascot.img : null;
-  const visitorProgress = state.visitor
-    ? Math.max(0, Math.min(1, (state.visitor.until - now) / VISIT_DURATION))
-    : 0;
 
   const rememberWelcome = useCallback(() => {
-    if (!state.welcomed) game.dismissWelcome();
-  }, [game, state.welcomed]);
+    if (!state.welcomed) dismissWelcome();
+  }, [dismissWelcome, state.welcomed]);
 
   const handleAction = useCallback(
     (action: ActionKey) => {
       rememberWelcome();
-      game.act(action);
+      act(action);
     },
-    [game, rememberWelcome],
+    [act, rememberWelcome],
   );
 
   const handlePet = useCallback(() => {
     rememberWelcome();
-    game.pet();
-  }, [game, rememberWelcome]);
+    pet();
+  }, [pet, rememberWelcome]);
 
   const handleBuy = useCallback(
     (id: ShopItemId) => {
       rememberWelcome();
-      return game.buy(id);
+      return buy(id);
     },
-    [game, rememberWelcome],
+    [buy, rememberWelcome],
   );
 
   const handleVisit = useCallback(
     (id: MascotId) => {
       rememberWelcome();
-      game.visit(id);
+      visit(id);
     },
-    [game, rememberWelcome],
+    [visit, rememberWelcome],
   );
 
   const openGame = useCallback(() => {
-    game.dismissToast();
+    dismissToast();
     setGameOpen(true);
-  }, [game]);
+  }, [dismissToast]);
 
   const openShop = useCallback(() => {
-    game.dismissToast();
+    dismissToast();
     setShopOpen(true);
-  }, [game]);
+  }, [dismissToast]);
 
   const hoverLabel = hoverAction
     ? hoverAction === 'feed'
@@ -261,7 +267,7 @@ export default function App() {
           <button
             type="button"
             className="icon-btn sound-btn"
-            onClick={game.toggleMute}
+            onClick={toggleMute}
             aria-label={state.muted ? 'Включить звук' : 'Выключить звук'}
             aria-pressed={state.muted}
             title={state.muted ? 'Звук выключен' : 'Звук включён'}
@@ -304,7 +310,7 @@ export default function App() {
                     <button
                       type="button"
                       className="welcome-close"
-                      onClick={game.dismissWelcome}
+                      onClick={dismissWelcome}
                       aria-label="Скрыть приветствие"
                     >
                       <X size={15} strokeWidth={2.6} />
@@ -380,7 +386,7 @@ export default function App() {
             {/* ЦЕНТР: 3D-СЦЕНА */}
             <div className="stage-col">
               <div className="stage-frame">
-                <Scene state={state} onAction={handleAction} onPet={handlePet} onHoverAction={setHoverAction} />
+                <Scene state={state} onAction={handleAction} onPet={handlePet} onHoverAction={setHoverAction} paused={shopOpen || gameOpen} />
 
                 {hoverLabel && (
                   <div className="stage-hover-tip" role="status">
@@ -500,7 +506,12 @@ export default function App() {
           </div>
         </section>
 
-        <MascotsSection state={state} now={now} onVisit={handleVisit} />
+        <MascotsSection
+          visitorId={state.visitor?.id ?? null}
+          visitorSeconds={visitorSeconds}
+          sleeping={state.sleeping}
+          onVisit={handleVisit}
+        />
       </main>
 
       <footer className="site-footer">
@@ -526,31 +537,6 @@ export default function App() {
         </div>
       </footer>
 
-      {state.visitor && visitorMascot && visitorSprite && (
-        <aside
-          className="guest-dock"
-          aria-label={`Сосед в гостях: ${visitorMascot.name}, ${visitorMascot.role}. Недоступен ещё ${visitorSeconds} секунд.`}
-        >
-          <span className="guest-dock-avatar" aria-hidden="true">
-            <img src={visitorSprite} alt="" width={46} height={46} draggable={false} />
-          </span>
-          <span className="guest-dock-copy">
-            <span className="guest-dock-kicker">сосед в гостях</span>
-            <strong className="guest-dock-name">{visitorMascot.name}</strong>
-            <span className="guest-dock-role">{visitorMascot.role}</span>
-          </span>
-          <span className="guest-dock-side">
-            <span className="guest-dock-state">недоступен</span>
-            <span className="guest-dock-timer">
-              {visitorSeconds} <small>с</small>
-            </span>
-          </span>
-          <span className="guest-dock-progress" aria-hidden="true">
-            <span style={{ width: `${Math.round(visitorProgress * 100)}%` }} />
-          </span>
-        </aside>
-      )}
-
       {toast && (
         <div key={toast.id} className={`toast toast-${toast.tone}`} role="status" aria-live="polite">
           <span className="toast-icon" aria-hidden="true">
@@ -560,7 +546,7 @@ export default function App() {
             <strong>{toast.text}</strong>
             {toast.detail && <span>{toast.detail}</span>}
           </div>
-          <button type="button" className="toast-close" onClick={game.dismissToast} aria-label="Скрыть уведомление">
+          <button type="button" className="toast-close" onClick={dismissToast} aria-label="Скрыть уведомление">
             <X size={14} strokeWidth={2.6} />
           </button>
         </div>
@@ -570,7 +556,7 @@ export default function App() {
         <ShopModal
           state={state}
           onClose={() => {
-            game.dismissToast();
+            dismissToast();
             setShopOpen(false);
           }}
           onBuy={handleBuy}
@@ -581,7 +567,7 @@ export default function App() {
           highScore={state.highScore}
           muted={state.muted}
           onClose={() => setGameOpen(false)}
-          onFinish={game.finishGame}
+          onFinish={finishGame}
         />
       )}
     </div>

@@ -52,6 +52,7 @@ export function useGame() {
 
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const saveTimer = useRef<number | null>(null);
   const toastCounter = useRef(0);
 
   const showToast = useCallback((next: ResultToast, duration = 2900) => {
@@ -72,6 +73,7 @@ export function useGame() {
       if (result.state !== previous) {
         stateRef.current = result.state;
         setState(result.state);
+        saveState(result.state);
       }
 
       const sound = options.sound !== false;
@@ -121,6 +123,7 @@ export function useGame() {
     const interval = window.setInterval(handleTick, 1000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') handleTick();
+      else saveState(stateRef.current);
     };
     const onPageHide = () => saveState(stateRef.current);
 
@@ -133,14 +136,22 @@ export function useGame() {
     };
   }, [showToast]);
 
-  /* Автосохранение при каждом изменении. */
+  /* Автосохранение с троттлингом: фоновые тики не пишут в localStorage каждую секунду. */
   useEffect(() => {
-    saveState(state);
+    if (saveTimer.current !== null) return;
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = null;
+      saveState(stateRef.current);
+    }, 2500);
   }, [state]);
 
   useEffect(() => {
     return () => {
       if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      if (saveTimer.current !== null) {
+        window.clearTimeout(saveTimer.current);
+        saveState(stateRef.current);
+      }
     };
   }, []);
 

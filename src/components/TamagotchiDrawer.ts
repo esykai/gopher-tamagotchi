@@ -1,4 +1,4 @@
-import { MASCOTS, MASCOT_BY_ID, GOPHER } from '../game/mascots';
+import { MASCOT_BY_ID, GOPHER } from '../game/mascots';
 import { SPRITES, spriteFor, type Emotion, type SpriteOwner } from '../game/sprites';
 import { STAT_KEYS, STAT_META, getLevelInfo, getMood, type FxKind, type GameState } from '../game/game';
 import { GO_BUBBLES } from '../game/goJokes';
@@ -124,6 +124,9 @@ export class TamagotchiDrawer {
   private idleBubbleKey = '';
   private idleBubbleLine = '';
   private lastLineByContext = new Map<string, number>();
+  private backdropTop: HTMLCanvasElement;
+  private backdropFloor: HTMLCanvasElement;
+  private preloadedOwners = new Set<SpriteOwner>();
 
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = SCREEN_W;
@@ -161,14 +164,124 @@ export class TamagotchiDrawer {
 
     this.overlay = this.buildOverlay();
 
-    const spriteSources = Object.values(SPRITES).flatMap((set) => Object.values(set));
-    const sources = [GOPHER.sprite, ...MASCOTS.map((m) => m.img), ...spriteSources];
-    for (const src of new Set(sources)) {
-      const image = new Image();
+    const layers = this.buildBackdropLayers();
+    this.backdropTop = layers.top;
+    this.backdropFloor = layers.floor;
+
+    // Для первого кадра нужен только сам Гофер; остальные спрайты грузятся по мере надобности.
+    this.ensureImage(GOPHER.sprite);
+  }
+
+  /** Заранее загрузить четыре эмоции владельца (вызывается для гостя и в простое для Гофера). */
+  preloadOwner(owner: SpriteOwner): void {
+    if (this.preloadedOwners.has(owner)) return;
+    this.preloadedOwners.add(owner);
+    const set = SPRITES[owner];
+    if (set) {
+      for (const src of Object.values(set)) this.ensureImage(src);
+    }
+    if (owner === 'gopher') {
+      this.ensureImage(GOPHER.sprite);
+    } else {
+      const mascot = MASCOT_BY_ID[owner];
+      if (mascot) this.ensureImage(mascot.img);
+    }
+  }
+
+  private ensureImage(src: string): HTMLImageElement {
+    let image = this.images.get(src);
+    if (!image) {
+      image = new Image();
       image.decoding = 'async';
       image.src = src;
       this.images.set(src, image);
     }
+    return image;
+  }
+
+  private buildBackdropLayers(): { top: HTMLCanvasElement; floor: HTMLCanvasElement } {
+    const top = document.createElement('canvas');
+    top.width = SCREEN_W;
+    top.height = SCREEN_H;
+    const tctx = top.getContext('2d');
+    if (tctx) {
+      const bg = tctx.createLinearGradient(0, 0, 0, SCREEN_H);
+      bg.addColorStop(0, '#0d0f38');
+      bg.addColorStop(0.45, '#2a1a6d');
+      bg.addColorStop(0.78, '#1c1250');
+      bg.addColorStop(1, '#0d0a2a');
+      tctx.fillStyle = bg;
+      tctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+
+      const sunX = 384;
+      const sunY = 320;
+      const sun = tctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 300);
+      sun.addColorStop(0, 'rgba(200,255,77,0.34)');
+      sun.addColorStop(0.45, 'rgba(124,92,255,0.26)');
+      sun.addColorStop(1, 'rgba(124,92,255,0)');
+      tctx.fillStyle = sun;
+      tctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+
+      tctx.save();
+      tctx.globalAlpha = 0.8;
+      tctx.strokeStyle = 'rgba(200,255,77,0.32)';
+      tctx.lineWidth = 6;
+      tctx.beginPath();
+      tctx.arc(sunX, sunY + 10, 208, 0, Math.PI * 2);
+      tctx.stroke();
+      tctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      tctx.lineWidth = 2;
+      tctx.beginPath();
+      tctx.arc(sunX, sunY + 10, 246, 0, Math.PI * 2);
+      tctx.stroke();
+      tctx.restore();
+    }
+
+    const horizon = 486;
+    const floorOffset = horizon - 34;
+    const floorH = SCREEN_H - floorOffset;
+    const floorCanvas = document.createElement('canvas');
+    floorCanvas.width = SCREEN_W;
+    floorCanvas.height = floorH;
+    const fctx = floorCanvas.getContext('2d');
+    if (fctx) {
+      const floorY = horizon - floorOffset;
+      const floor = fctx.createLinearGradient(0, floorY, 0, floorH);
+      floor.addColorStop(0, 'rgba(13,10,42,0)');
+      floor.addColorStop(0.35, 'rgba(13,10,42,0.7)');
+      floor.addColorStop(1, 'rgba(8,6,26,0.96)');
+      fctx.fillStyle = floor;
+      fctx.fillRect(0, floorY, SCREEN_W, floorH - floorY);
+
+      fctx.save();
+      fctx.strokeStyle = 'rgba(177,154,255,0.22)';
+      fctx.lineWidth = 1.4;
+      for (let i = 0; i < 7; i++) {
+        const y = horizon + Math.pow((i + 1) / 7, 2) * 165 - floorOffset;
+        fctx.globalAlpha = 0.5 + i * 0.07;
+        fctx.beginPath();
+        fctx.moveTo(0, y);
+        fctx.lineTo(SCREEN_W, y);
+        fctx.stroke();
+      }
+      for (let i = -6; i <= 6; i++) {
+        fctx.globalAlpha = 0.45;
+        fctx.beginPath();
+        fctx.moveTo(SCREEN_W / 2 + i * 42, floorY);
+        fctx.lineTo(SCREEN_W / 2 + i * 150, floorH);
+        fctx.stroke();
+      }
+      fctx.restore();
+
+      const horizonGlow = fctx.createLinearGradient(0, 0, 0, 68);
+      horizonGlow.addColorStop(0, 'rgba(200,255,77,0)');
+      horizonGlow.addColorStop(0.5, 'rgba(200,255,77,0.18)');
+      horizonGlow.addColorStop(1, 'rgba(200,255,77,0)');
+      fctx.fillStyle = horizonGlow;
+      fctx.fillRect(0, 0, SCREEN_W, 68);
+    }
+
+    return { top, floor: floorCanvas };
   }
 
   private buildOverlay(): HTMLCanvasElement {
@@ -383,8 +496,11 @@ export class TamagotchiDrawer {
     const fallbackSrc = visitor ? visitor.img : GOPHER.sprite;
     const chosen = this.chooseEmotion(state, action, visitor);
     const imageSrc = spriteFor(chosen.owner, chosen.emotion) ?? fallbackSrc;
-    const image = this.images.get(imageSrc) ?? this.images.get(fallbackSrc);
-    if (image && image.complete && image.naturalWidth > 0) {
+    if (chosen.owner !== 'gopher') this.preloadOwner(chosen.owner);
+    const primary = this.ensureImage(imageSrc);
+    const fallbackImage = fallbackSrc === imageSrc ? primary : this.ensureImage(fallbackSrc);
+    const image = primary.complete && primary.naturalWidth > 0 ? primary : fallbackImage;
+    if (image.complete && image.naturalWidth > 0) {
       const maxW = visitor ? 470 : 480;
       const maxH = visitor ? 406 : 420;
       const imgScale = Math.min(maxW / image.naturalWidth, maxH / image.naturalHeight);
@@ -461,39 +577,9 @@ export class TamagotchiDrawer {
   }
 
   private drawBackdrop(ctx: CanvasRenderingContext2D, t: number, reducedMotion: boolean): void {
-    const bg = ctx.createLinearGradient(0, 0, 0, SCREEN_H);
-    bg.addColorStop(0, '#0d0f38');
-    bg.addColorStop(0.45, '#2a1a6d');
-    bg.addColorStop(0.78, '#1c1250');
-    bg.addColorStop(1, '#0d0a2a');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    ctx.drawImage(this.backdropTop, 0, 0);
 
-    // Сияние за спиной питомца
-    const sunX = 384;
-    const sunY = 320;
-    const sun = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 300);
-    sun.addColorStop(0, 'rgba(200,255,77,0.34)');
-    sun.addColorStop(0.45, 'rgba(124,92,255,0.26)');
-    sun.addColorStop(1, 'rgba(124,92,255,0)');
-    ctx.fillStyle = sun;
-    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
-
-    ctx.save();
-    ctx.globalAlpha = 0.8;
-    ctx.strokeStyle = 'rgba(200,255,77,0.32)';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY + 10, 208, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY + 10, 246, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // Звёзды
+    // Звёзды мерцают поверх статичного фона
     for (const star of this.stars) {
       const twinkle = reducedMotion ? 0.7 : 0.42 + 0.42 * Math.sin(t * star.speed + star.phase);
       ctx.globalAlpha = Math.max(0.08, twinkle);
@@ -509,42 +595,8 @@ export class TamagotchiDrawer {
     }
     ctx.globalAlpha = 1;
 
-    // Ретро-сетка пола
-    const horizon = 486;
-    const floor = ctx.createLinearGradient(0, horizon, 0, SCREEN_H);
-    floor.addColorStop(0, 'rgba(13,10,42,0)');
-    floor.addColorStop(0.35, 'rgba(13,10,42,0.7)');
-    floor.addColorStop(1, 'rgba(8,6,26,0.96)');
-    ctx.fillStyle = floor;
-    ctx.fillRect(0, horizon, SCREEN_W, SCREEN_H - horizon);
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(177,154,255,0.22)';
-    ctx.lineWidth = 1.4;
-    for (let i = 0; i < 7; i++) {
-      const y = horizon + Math.pow((i + 1) / 7, 2) * 165;
-      ctx.globalAlpha = 0.5 + i * 0.07;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(SCREEN_W, y);
-      ctx.stroke();
-    }
-    for (let i = -6; i <= 6; i++) {
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.moveTo(SCREEN_W / 2 + i * 42, horizon);
-      ctx.lineTo(SCREEN_W / 2 + i * 150, SCREEN_H);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Мягкое свечение горизонта
-    const horizonGlow = ctx.createLinearGradient(0, horizon - 34, 0, horizon + 34);
-    horizonGlow.addColorStop(0, 'rgba(200,255,77,0)');
-    horizonGlow.addColorStop(0.5, 'rgba(200,255,77,0.18)');
-    horizonGlow.addColorStop(1, 'rgba(200,255,77,0)');
-    ctx.fillStyle = horizonGlow;
-    ctx.fillRect(0, horizon - 34, SCREEN_W, 68);
+    // Заранее отрисованный пол с ретро-сеткой
+    ctx.drawImage(this.backdropFloor, 0, 486 - 34);
   }
 
   private drawTopBar(

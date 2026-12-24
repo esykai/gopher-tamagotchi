@@ -15,6 +15,8 @@ interface SceneProps {
   onAction: (action: ActionKey) => void;
   onPet: () => void;
   onHoverAction?: (action: ActionKey | 'pet' | null) => void;
+  /** Поставить 3D-рендер на паузу, пока открыто модальное окно. */
+  paused?: boolean;
 }
 
 const MAX_PARTICLES = 260;
@@ -43,7 +45,7 @@ function roundedRectShape(width: number, height: number, radius: number): THREE.
 
 /** Плоская панель со скруглениями и корректными UV (0..1), чтобы натягивать CanvasTexture. */
 function roundedPanelGeometry(width: number, height: number, radius: number): THREE.ShapeGeometry {
-  const geometry = new THREE.ShapeGeometry(roundedRectShape(width, height, radius), 28);
+  const geometry = new THREE.ShapeGeometry(roundedRectShape(width, height, radius), 16);
   const position = geometry.attributes.position;
   const uv = new Float32Array(position.count * 2);
   for (let i = 0; i < position.count; i++) {
@@ -206,11 +208,18 @@ const PALETTE = ['#c8ff4d', '#7c5cff', '#4ad7ff', '#ffb35c', '#ff7fb8', '#ffffff
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
+export function Scene({ state, onAction, onPet, onHoverAction, paused = false }: SceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const loopControlRef = useRef<(() => void) | null>(null);
   const latestRef = useRef({ state, onAction, onPet, onHoverAction });
 
+  pausedRef.current = paused;
   latestRef.current = { state, onAction, onPet, onHoverAction };
+
+  useEffect(() => {
+    loopControlRef.current?.();
+  }, [paused]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -219,9 +228,23 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     let disposed = false;
     const cleanups: Array<() => void> = [];
 
+    // Лёгкий режим для телефонов и слабых машин: без постобработки и лишних пикселей.
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    const hardwareThreads = navigator.hardwareConcurrency ?? 8;
+    const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+    const lowPower = coarsePointer || hardwareThreads <= 4 || deviceMemory <= 4;
+    let qualityLevel = lowPower ? 1 : 0;
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.35 : 1.5);
+    let screenInterval = lowPower ? 40 : 30;
+
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+        stencil: false,
+      });
     } catch {
       const fallback = document.createElement('div');
       fallback.className = 'scene-fallback';
@@ -234,7 +257,6 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setPixelRatio(pixelRatio);
     renderer.domElement.className = 'scene-canvas';
     renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -253,12 +275,13 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     room.dispose();
     pmrem.dispose();
 
-    const composer = new EffectComposer(renderer);
-    const renderPass = new RenderPass(scene, camera);
-    composer.addPass(renderPass);
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.42, 0.88);
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
+    let composer: EffectComposer | null = null;
+    if (!lowPower) {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.42, 0.88));
+      composer.addPass(new OutputPass());
+    }
 
     /* ----------------------------- lights ------------------------------ */
     scene.add(new THREE.HemisphereLight(0xcfc4ff, 0x170d2b, 0.62));
@@ -358,8 +381,8 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       bevelEnabled: true,
       bevelThickness: 0.26,
       bevelSize: 0.22,
-      bevelSegments: 8,
-      curveSegments: 24,
+      bevelSegments: 5,
+      curveSegments: 16,
     });
     shellGeo.translate(0, 0, -0.3);
     const shellMat = new THREE.MeshPhysicalMaterial({
@@ -368,9 +391,6 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       metalness: 0.1,
       clearcoat: 1,
       clearcoatRoughness: 0.16,
-      sheen: 0.45,
-      sheenColor: new THREE.Color(0xffe3ff),
-      sheenRoughness: 0.45,
       envMapIntensity: 0.85,
       emissive: new THREE.Color(0x170a48),
       emissiveIntensity: 0.3,
@@ -381,12 +401,10 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
 
     // Тёмная лицевая панель
     const faceGeo = roundedPanelGeometry(2.84, 3.58, 0.8);
-    const faceMat = new THREE.MeshPhysicalMaterial({
+    const faceMat = new THREE.MeshStandardMaterial({
       color: 0x120f26,
       roughness: 0.34,
       metalness: 0.45,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.24,
       envMapIntensity: 0.9,
       emissive: new THREE.Color(0x080518),
       emissiveIntensity: 0.3,
@@ -406,12 +424,10 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     // Рамка экрана
     const screenFrame = new THREE.Mesh(
       roundedPanelGeometry(2.38, 2.08, 0.52),
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: 0x06060f,
         roughness: 0.16,
         metalness: 0.55,
-        clearcoat: 1,
-        clearcoatRoughness: 0.08,
         envMapIntensity: 1.4,
       }),
     );
@@ -425,10 +441,11 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     const drawer = new TamagotchiDrawer(screenCanvas);
     const screenTexture = new THREE.CanvasTexture(screenCanvas);
     screenTexture.colorSpace = THREE.SRGBColorSpace;
-    screenTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    screenTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    // Без мипмапов и анизотропии: каждый кадр экрана не пересобирает всю пирамиду текстур.
+    screenTexture.minFilter = THREE.LinearFilter;
     screenTexture.magFilter = THREE.LinearFilter;
-    screenTexture.generateMipmaps = true;
+    screenTexture.generateMipmaps = false;
+    screenTexture.anisotropy = 1;
 
     const screenMat = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false });
     const screenMesh = new THREE.Mesh(roundedPanelGeometry(2.16, 1.86, 0.4), screenMat);
@@ -439,16 +456,12 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     // Едва заметное защитное стекло поверх экрана
     const glassMesh = new THREE.Mesh(
       roundedPanelGeometry(2.16, 1.86, 0.4),
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
         opacity: 0.028,
-        roughness: 0.04,
-        metalness: 0,
-        clearcoat: 1,
-        clearcoatRoughness: 0.03,
-        envMapIntensity: 0.5,
         depthWrite: false,
+        toneMapped: false,
       }),
     );
     glassMesh.position.set(0, 0.72, 0.62);
@@ -495,7 +508,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
         emissiveIntensity: 0.22,
         envMapIntensity: 1.1,
       });
-      const bodyGeo = new RoundedBoxGeometry(0.56, 0.56, 0.24, 8, 0.2);
+      const bodyGeo = new RoundedBoxGeometry(0.56, 0.56, 0.24, 4, 0.2);
       const body = new THREE.Mesh(bodyGeo, bodyMat);
       body.userData.action = def.action;
       group.add(body);
@@ -522,7 +535,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     }
 
     // Винтики
-    const screwGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.03, 20);
+    const screwGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.03, 12);
     const screwMat = new THREE.MeshStandardMaterial({ color: 0xbfb0f5, roughness: 0.3, metalness: 0.8 });
     for (const [sx, sy] of [
       [-1.17, 1.74],
@@ -539,7 +552,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     // Динамик снизу
     const speakerMat = new THREE.MeshStandardMaterial({ color: 0x1a1430, roughness: 0.5, metalness: 0.4 });
     for (let i = -1; i <= 1; i++) {
-      const slot = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.075, 0.06, 4, 0.035), speakerMat);
+      const slot = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.075, 0.06, 2, 0.035), speakerMat);
       slot.position.set(i * 0.42, -2.0, 0.575);
       deviceGroup.add(slot);
     }
@@ -555,10 +568,10 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       emissiveIntensity: 0.22,
       envMapIntensity: 1.1,
     });
-    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.085, 22, 56), loopMat);
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.085, 12, 36), loopMat);
     loop.position.set(0, 2.64, -0.08);
     deviceGroup.add(loop);
-    const loopConnector = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.24, 0.38, 6, 0.1), loopMat);
+    const loopConnector = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.24, 0.38, 4, 0.1), loopMat);
     loopConnector.position.set(0, 2.27, -0.08);
     deviceGroup.add(loopConnector);
 
@@ -585,10 +598,10 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
         emissiveIntensity: 0.35,
         envMapIntensity: 1.2,
       });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 36), coinMat);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 24), coinMat);
       body.rotation.x = Math.PI / 2;
       g.add(body);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.026, 10, 36), new THREE.MeshStandardMaterial({ color: 0x24310a, roughness: 0.35, metalness: 0.3 }));
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.026, 8, 24), new THREE.MeshStandardMaterial({ color: 0x24310a, roughness: 0.35, metalness: 0.3 }));
       rim.position.z = 0.045;
       g.add(rim);
       const letter = makeLabelTexture('Б', { color: '#24310a', size: 84, weight: 800, family: 'body' }, 128, 128);
@@ -666,8 +679,8 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
           bevelEnabled: true,
           bevelThickness: 0.06,
           bevelSize: 0.05,
-          bevelSegments: 4,
-          curveSegments: 12,
+          bevelSegments: 3,
+          curveSegments: 8,
         });
         geo.translate(0, 0, -0.07);
         g.add(new THREE.Mesh(geo, mat));
@@ -923,14 +936,17 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
       const aspect = width / height;
+      renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
-      composer.setSize(width, height);
+      if (composer) {
+        composer.setPixelRatio(pixelRatio);
+        composer.setSize(width, height);
+      }
       camera.aspect = aspect;
       const fit = aspect < 0.85 ? Math.pow(0.85 / aspect, 0.55) : 1;
       const baseZ = 10.4;
       camera.position.z = baseZ * fit;
       camera.updateProjectionMatrix();
-      bloomPass.setSize(width, height);
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
@@ -952,6 +968,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
     cleanups.push(() => reducedMotionQuery.removeEventListener('change', onReducedMotionChange));
 
     const unsubscribeFx = onFx((fx: SceneFx) => {
+      if (pausedRef.current) return;
       const now = performance.now();
       if (fx === 'level') {
         levelAt = now;
@@ -967,17 +984,48 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
 
     /* ------------------------------ loop ------------------------------- */
     let raf = 0;
+    let running = false;
+    let inView = true;
     let previous = performance.now();
     let lastScreenDraw = 0;
+    let lastDrawnState: GameState | null = null;
+    let lastDrawnActionStart = -1;
+    let qualityWindowStart = performance.now();
+    let qualityFrames = 0;
+    let qualityTime = 0;
     const clockStart = nowPerfStart;
 
     const renderFrame = (now: number): void => {
-      if (disposed) return;
+      if (disposed || !running) return;
       raf = requestAnimationFrame(renderFrame);
-      const dt = Math.min(0.05, (now - previous) / 1000);
+      const rawDt = (now - previous) / 1000;
+      const dt = Math.min(0.05, rawDt);
       previous = now;
       const t = (now - clockStart) / 1000;
       const motion = reducedMotion ? 0 : 1;
+
+      // Если устройство не держит 30+ fps, снижаем разрешение и отключаем блум.
+      qualityFrames += 1;
+      qualityTime += Math.min(0.2, rawDt);
+      if (now - qualityWindowStart > 2200) {
+        const avgFrame = (qualityTime / Math.max(1, qualityFrames)) * 1000;
+        qualityFrames = 0;
+        qualityTime = 0;
+        qualityWindowStart = now;
+        if (avgFrame > 31 && qualityLevel < 2) {
+          qualityLevel += 1;
+          if (qualityLevel === 1) {
+            composer?.dispose();
+            composer = null;
+            pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+            screenInterval = 40;
+          } else {
+            pixelRatio = Math.min(window.devicePixelRatio || 1, 1);
+            screenInterval = 50;
+          }
+          resize();
+        }
+      }
 
       dragCurrentX += (dragTargetX - dragCurrentX) * Math.min(1, dt * 10);
       dragCurrentY += (dragTargetY - dragCurrentY) * Math.min(1, dt * 10);
@@ -1039,27 +1087,38 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
           pColors[idx3 + 2] = p.color.b;
           pSizes[i] = p.baseSize * (0.65 + 0.35 * ratio);
           pAlphas[i] = Math.min(1, ratio * 2.4) * (ratio > 0.2 ? 1 : ratio / 0.2);
-        } else {
+        } else if (pAlphas[i] !== 0) {
+          anyAlive = true;
           pAlphas[i] = 0;
           pSizes[i] = 0;
         }
       }
-      if (anyAlive || particleGeo.attributes.aAlpha.needsUpdate) {
+      if (anyAlive) {
         particleGeo.attributes.position.needsUpdate = true;
         particleGeo.attributes.aColor.needsUpdate = true;
         particleGeo.attributes.aSize.needsUpdate = true;
         particleGeo.attributes.aAlpha.needsUpdate = true;
       }
 
-      // Экран: перерисовываем 2D-сцену ~30 раз в секунду
+      // Экран: Canvas 2D обновляем реже, чем 3D, и не трогаем в reduced-motion без изменений.
       const levelFresh = levelAt !== null && now - levelAt < 2250;
       if (action && now - action.start > 2400) action = null;
       if (levelAt !== null && now - levelAt > 2400) levelAt = null;
 
-      if (now - lastScreenDraw > 30 || levelFresh) {
+      const currentState = latestRef.current.state;
+      const actionStart = action ? action.start : -1;
+      const needsScreenDraw =
+        !reducedMotion ||
+        actionStart !== lastDrawnActionStart ||
+        currentState !== lastDrawnState ||
+        levelFresh ||
+        lastScreenDraw === 0;
+      if (needsScreenDraw && (now - lastScreenDraw >= screenInterval || levelFresh || lastScreenDraw === 0 || reducedMotion)) {
         lastScreenDraw = now;
+        lastDrawnState = currentState;
+        lastDrawnActionStart = actionStart;
         drawer.render({
-          state: latestRef.current.state,
+          state: currentState,
           action,
           levelAt,
           nowPerf: now,
@@ -1072,17 +1131,82 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       violetLight.intensity = 15 + Math.sin(t * 0.9) * 2.2 * motion;
       limeLight.intensity = 10 + Math.sin(t * 1.1 + 1) * 1.8 * motion;
 
-      composer.render();
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+    };
+
+    const startLoop = (): void => {
+      if (running || disposed || !inView || document.hidden || pausedRef.current) return;
+      running = true;
+      previous = performance.now();
+      lastScreenDraw = 0;
+      qualityWindowStart = performance.now();
+      qualityFrames = 0;
+      qualityTime = 0;
+      raf = requestAnimationFrame(renderFrame);
+    };
+
+    const stopLoop = (): void => {
+      running = false;
+      cancelAnimationFrame(raf);
     };
 
     // Первый кадр рисуем синхронно, чтобы не было вспышки пустого канваса
     drawer.render({ state: latestRef.current.state, action: null, levelAt: null, nowPerf: nowPerfStart, reducedMotion });
     screenTexture.needsUpdate = true;
+    lastDrawnState = latestRef.current.state;
     resize();
-    raf = requestAnimationFrame(renderFrame);
+
+    loopControlRef.current = () => {
+      if (disposed || pausedRef.current || document.hidden || !inView) stopLoop();
+      else startLoop();
+    };
+    cleanups.push(() => {
+      loopControlRef.current = null;
+    });
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+        loopControlRef.current?.();
+      },
+      { rootMargin: '80px' },
+    );
+    intersectionObserver.observe(container);
+    cleanups.push(() => intersectionObserver.disconnect());
+
+    const onVisibilityChange = (): void => {
+      if (document.hidden) stopLoop();
+      else loopControlRef.current?.();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    cleanups.push(() => document.removeEventListener('visibilitychange', onVisibilityChange));
+
+    loopControlRef.current();
+
+    // Остальные эмоции Гофера догружаем в простое, чтобы не тормозить первый кадр.
+    type IdleWindow = Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    const idleWindow = window as IdleWindow;
+    let idleId: number | undefined;
+    let idleIsTimeout = false;
+    if (idleWindow.requestIdleCallback) {
+      idleId = idleWindow.requestIdleCallback(() => drawer.preloadOwner('gopher'), { timeout: 2500 });
+    } else {
+      idleIsTimeout = true;
+      idleId = window.setTimeout(() => drawer.preloadOwner('gopher'), 1400);
+    }
+    cleanups.push(() => {
+      if (idleId === undefined) return;
+      if (idleIsTimeout) window.clearTimeout(idleId);
+      else idleWindow.cancelIdleCallback?.(idleId);
+    });
 
     cleanups.push(() => {
-      cancelAnimationFrame(raf);
+      loopControlRef.current = null;
+      stopLoop();
       scene.traverse((object) => {
         const mesh = object as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
@@ -1092,7 +1216,7 @@ export function Scene({ state, onAction, onPet, onHoverAction }: SceneProps) {
       });
       screenTexture.dispose();
       envTexture.dispose();
-      composer.dispose();
+      composer?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     });

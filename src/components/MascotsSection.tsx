@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Angry, ArrowUpRight, Frown, Laugh, Moon, type LucideIcon } from 'lucide-react';
 import { MASCOTS, type MascotId } from '../game/mascots';
 import { EMOTION_KEYS, EMOTION_LABELS, spriteFor, type Emotion } from '../game/sprites';
-import { type GameState } from '../game/game';
 
 const EMOTION_ICONS: Record<Emotion, LucideIcon> = {
   joy: Laugh,
@@ -12,12 +11,18 @@ const EMOTION_ICONS: Record<Emotion, LucideIcon> = {
 };
 
 interface MascotsSectionProps {
-  state: GameState;
-  now: number;
+  visitorId: MascotId | null;
+  visitorSeconds: number;
+  sleeping: boolean;
   onVisit: (id: MascotId) => void;
 }
 
-export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
+export const MascotsSection = memo(function MascotsSection({
+  visitorId,
+  visitorSeconds,
+  sleeping,
+  onVisit,
+}: MascotsSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [emotions, setEmotions] = useState<Partial<Record<MascotId, Emotion>>>({});
 
@@ -56,8 +61,6 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
     };
   }, []);
 
-  const visitorSeconds = state.visitor ? Math.max(1, Math.ceil((state.visitor.until - now) / 1000)) : 0;
-
   return (
     <section className="mascots-section" id="mascots" ref={sectionRef} aria-labelledby="mascots-title">
       <div className="mascots-inner">
@@ -83,8 +86,7 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
 
         <div className="mascots-grid">
           {MASCOTS.map((mascot, index) => {
-            const isVisitor = state.visitor?.id === mascot.id;
-            const sleeping = state.sleeping;
+            const isVisitor = visitorId === mascot.id;
             const emotion = emotions[mascot.id] ?? 'joy';
             const emotionLabel = EMOTION_LABELS[emotion];
             const sprite = spriteFor(mascot.id, emotion) ?? mascot.img;
@@ -93,9 +95,9 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
             let hint = '';
 
             if (isVisitor) {
-              label = `В гостях, ${visitorSeconds} с`;
+              label = `Недоступен, ${visitorSeconds} с`;
               disabled = true;
-              hint = `${mascot.name} уже в тамагочи`;
+              hint = `${mascot.name} недоступен ещё ${visitorSeconds} с`;
             } else if (sleeping) {
               label = 'Гофер спит';
               disabled = true;
@@ -105,7 +107,8 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
             return (
               <article
                 key={mascot.id}
-                className={`mascot-card ${isVisitor ? 'is-visiting' : ''}`}
+                className="mascot-card"
+                data-visiting={isVisitor ? 'true' : undefined}
                 style={
                   {
                     '--card-bg': mascot.bg,
@@ -127,6 +130,8 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
                     src={sprite}
                     alt={`Маскот ${mascot.name}, ${mascot.role}, настроение «${emotionLabel.toLowerCase()}»`}
                     loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
                     draggable={false}
                   />
                   <div className="emotion-switch" role="group" aria-label={`Настроение: ${mascot.name}`}>
@@ -158,7 +163,7 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
                   <div className="mascot-name-row">
                     <h3>{mascot.name}</h3>
                     <span className={`mascot-state ${isVisitor ? 'state-visiting' : ''}`}>
-                      {isVisitor ? 'в гостях' : 'готов в гости'}
+                      {isVisitor ? `недоступен · ${visitorSeconds} с` : 'готов в гости'}
                     </span>
                   </div>
                   <span className="mascot-role-inline">{mascot.role}</span>
@@ -213,4 +218,4 @@ export function MascotsSection({ state, now, onVisit }: MascotsSectionProps) {
       </div>
     </section>
   );
-}
+});
