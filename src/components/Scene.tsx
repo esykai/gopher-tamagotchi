@@ -282,6 +282,15 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
       composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.42, 0.88));
       composer.addPass(new OutputPass());
     }
+    // EffectComposer.dispose() не освобождает render targets самих проходов (блум, OutputPass).
+    const disposeComposer = (): void => {
+      if (!composer) return;
+      for (const pass of composer.passes) {
+        (pass as { dispose?: () => void }).dispose?.();
+      }
+      composer.dispose();
+      composer = null;
+    };
 
     /* ----------------------------- lights ------------------------------ */
     scene.add(new THREE.HemisphereLight(0xcfc4ff, 0x170d2b, 0.62));
@@ -439,6 +448,10 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
     screenCanvas.width = SCREEN_W;
     screenCanvas.height = SCREEN_H;
     const drawer = new TamagotchiDrawer(screenCanvas);
+    let imageRedrawRequested = false;
+    drawer.onAssetLoad = () => {
+      imageRedrawRequested = true;
+    };
     const screenTexture = new THREE.CanvasTexture(screenCanvas);
     screenTexture.colorSpace = THREE.SRGBColorSpace;
     // Без мипмапов и анизотропии: каждый кадр экрана не пересобирает всю пирамиду текстур.
@@ -967,8 +980,8 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
     reducedMotionQuery.addEventListener('change', onReducedMotionChange);
     cleanups.push(() => reducedMotionQuery.removeEventListener('change', onReducedMotionChange));
 
-    const unsubscribeFx = onFx((fx: SceneFx) => {
-      if (pausedRef.current) return;
+    const pendingFx: SceneFx[] = [];
+    const playFx = (fx: SceneFx): void => {
       const now = performance.now();
       if (fx === 'level') {
         levelAt = now;
@@ -979,6 +992,15 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
       action = { kind: fx, start: now };
       spawnBurst(fx, reducedMotion);
       kick = Math.max(kick, 0.7);
+    };
+    const unsubscribeFx = onFx((fx: SceneFx) => {
+      if (pausedRef.current) {
+        // Пока открыта модалка, сцена на паузе: не теряем вспышку покупки или левел-ап.
+        pendingFx.push(fx);
+        if (pendingFx.length > 8) pendingFx.shift();
+        return;
+      }
+      playFx(fx);
     });
     cleanups.push(unsubscribeFx);
 
@@ -1015,8 +1037,7 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
         if (avgFrame > 31 && qualityLevel < 2) {
           qualityLevel += 1;
           if (qualityLevel === 1) {
-            composer?.dispose();
-            composer = null;
+            disposeComposer();
             pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
             screenInterval = 40;
           } else {
@@ -1109,6 +1130,7 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
       const actionStart = action ? action.start : -1;
       const needsScreenDraw =
         !reducedMotion ||
+        imageRedrawRequested ||
         actionStart !== lastDrawnActionStart ||
         currentState !== lastDrawnState ||
         levelFresh ||
@@ -1117,6 +1139,7 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
         lastScreenDraw = now;
         lastDrawnState = currentState;
         lastDrawnActionStart = actionStart;
+        imageRedrawRequested = false;
         drawer.render({
           state: currentState,
           action,
@@ -1158,8 +1181,15 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
     resize();
 
     loopControlRef.current = () => {
-      if (disposed || pausedRef.current || document.hidden || !inView) stopLoop();
-      else startLoop();
+      if (disposed || pausedRef.current || document.hidden || !inView) {
+        stopLoop();
+        return;
+      }
+      if (pendingFx.length > 0) {
+        const queued = pendingFx.splice(0);
+        for (const fx of queued) playFx(fx);
+      }
+      startLoop();
     };
     cleanups.push(() => {
       loopControlRef.current = null;
@@ -1214,9 +1244,10 @@ export function Scene({ state, onAction, onPet, onHoverAction, paused = false }:
         if (Array.isArray(material)) material.forEach((m) => m.dispose());
         else if (material) material.dispose();
       });
+      drawer.onAssetLoad = null;
       screenTexture.dispose();
       envTexture.dispose();
-      composer?.dispose();
+      disposeComposer();
       renderer.dispose();
       renderer.domElement.remove();
     });

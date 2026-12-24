@@ -127,6 +127,8 @@ export class TamagotchiDrawer {
   private backdropTop: HTMLCanvasElement;
   private backdropFloor: HTMLCanvasElement;
   private preloadedOwners = new Set<SpriteOwner>();
+  /** Колбэк для Scene: картинка догрузилась, экран стоит перерисовать даже в reduced-motion. */
+  onAssetLoad: (() => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = SCREEN_W;
@@ -193,6 +195,7 @@ export class TamagotchiDrawer {
     if (!image) {
       image = new Image();
       image.decoding = 'async';
+      image.addEventListener('load', () => this.onAssetLoad?.(), { once: true });
       image.src = src;
       this.images.set(src, image);
     }
