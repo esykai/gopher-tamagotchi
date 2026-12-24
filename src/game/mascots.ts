@@ -44,7 +44,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#8a4b12',
     quip: 'Следит за дедлайнами и ревью. Иногда поглядывает и на твой вайб.',
     greeting: 'Сова-тимлид прилетела на ревью.',
-    bubbles: ['РЕВЬЮ В 10!', 'ГДЕ ДЕДЛАЙН?', 'LGTM, ПОЧТИ', 'ЕЩЁ РАЗОК?'],
+    bubbles: ['РЕВЬЮ В 10!', 'ГДЕ ДЕДЛАЙН?', 'LGTM, ПОЧТИ', 'ЕЩЁ РАЗОК?', 'ГДЕ ТИКЕТ?', 'СТЕНДАП В 11', 'БЛОКЕР ЕСТЬ?', 'СПРИНТ ГОРИТ', 'ПРИОРИТЕТЫ?', 'ОК, В БЭКЛОГ'],
     index: '01',
   },
   {
@@ -56,7 +56,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#1f7a52',
     quip: 'Находит баги даже там, где разработчик уже поставил галочку «проверено».',
     greeting: 'Кот-QA пришёл с лупой на охоту за багами.',
-    bubbles: ['А ТЕСТЫ ГДЕ?', 'БАГ ПОЙМАН!', 'А ЕСЛИ ТАК?', 'КРИТИЧНО!'],
+    bubbles: ['А ТЕСТЫ ГДЕ?', 'БАГ ПОЙМАН!', 'А ЕСЛИ ТАК?', 'КРИТИЧНО!', 'ГДЕ ШАГИ?', 'РЕГРЕСС ЖДЁТ', 'ЗЕЛЁНЫЙ ПРОГОН', 'EDGE CASE!', 'БАГ В ПРОДЕ!', 'ЕЩЁ ОДИН ТЕСТ'],
     index: '02',
   },
   {
@@ -68,7 +68,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#0b5a82',
     quip: 'Собирает APK быстрее, чем ты успеваешь найти зарядку.',
     greeting: 'Дроид-разработчик пришёл с новым билдом.',
-    bubbles: ['APK СОБРАН', 'GRADLE ЖДЁТ', 'MIN SDK 24', 'KOTLIN? JAVA?'],
+    bubbles: ['APK СОБРАН', 'GRADLE ЖДЁТ', 'MIN SDK 24', 'KOTLIN? JAVA?', 'COROUTINE OK', 'LINT ЧИСТ', 'VIEWMODEL OK', 'JETPACK В ДЕЛЕ', 'LOGCAT МОЛЧИТ', 'ANR? НЕ СЕЙЧАС'],
     index: '03',
   },
   {
@@ -80,7 +80,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#853800',
     quip: 'Верстает в четыре руки. Попробуй успеть за ним.',
     greeting: 'Кубик-фронтендер пришёл потыкать в вёрстку.',
-    bubbles: ['FLEX ВЛЕВО', 'PIXEL PERFECT', 'ГДЕ МАКЕТ?', 'HOVER OK'],
+    bubbles: ['FLEX ВЛЕВО', 'PIXEL PERFECT', 'ГДЕ МАКЕТ?', 'HOVER OK', 'Z-INDEX? ОЙ', 'GRID РОВНЫЙ', 'АДАПТИВ ОК', 'HOOKS ЖИВЫ', 'LIGHTHOUSE 100', 'A11Y OK'],
     index: '04',
   },
   {
@@ -92,7 +92,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#9c272c',
     quip: 'Пишет на Swift для iPhone. Зарядку всё равно ищи сам.',
     greeting: 'Птиц-iOS-разработчик прилетел с релизом.',
-    bubbles: ['SWIFT OK', 'XCODE ЖРЁТ', 'TESTFLIGHT!', 'ARC, ПРИВЕТ'],
+    bubbles: ['SWIFT OK', 'XCODE ЖРЁТ', 'TESTFLIGHT!', 'ARC, ПРИВЕТ', 'UIKIT? SWIFTUI!', 'SPM СОБРАЛ', 'SIMULATOR OK', 'FACE ID OK', 'DARK MODE OK', 'APP STORE ЖДЁТ'],
     index: '05',
   },
   {
@@ -104,7 +104,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#234a8a',
     quip: 'Следит за базами данных и не даёт запросам разбежаться.',
     greeting: 'Кибер-кит-DBA приплыл проверить базы.',
-    bubbles: ['EXPLAIN ЭТО', 'ИНДЕКС ЕСТЬ', 'БЭКАП СНЯТ', 'БАЗА ЖИВА'],
+    bubbles: ['EXPLAIN ЭТО', 'ИНДЕКС ЕСТЬ', 'БЭКАП СНЯТ', 'БАЗА ЖИВА', 'SELECT *? ОЙ', 'VACUUM ЖДЁТ', 'DEADLOCK? НЕТ', 'REPLICA OK', 'JOIN БОЛИТ', 'COMMIT ПРОШЁЛ'],
     index: '06',
   },
   {
@@ -116,7 +116,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#5e4b08',
     quip: 'Тащит 5700 сервисов на Python. По выходным ползает по логам.',
     greeting: 'Змей-Python-бэкендер приполз проверить прод.',
-    bubbles: ['IMPORT THIS', 'PYTEST OK', 'GIL, ПРИВЕТ', 'PIP INSTALL?'],
+    bubbles: ['IMPORT THIS', 'PYTEST OK', 'GIL, ПРИВЕТ', 'PIP INSTALL?', 'VENV АКТИВЕН', 'PEP8 ОК', 'ASYNCIO ЖДЁТ', 'FASTAPI OK', 'LIST COMP!', 'ОТСТУПЫ ОК'],
     index: '07',
   },
   {
@@ -128,7 +128,7 @@ export const MASCOTS: Mascot[] = [
     accent: '#4b28b8',
     quip: 'Обучает модель на твоих байтиках. Ты только не обижайся.',
     greeting: 'Робо-DS пришёл покормить модель.',
-    bubbles: ['LOSS ПАДАЕТ', 'ЭПОХА ПРОШЛА', 'OVERFIT? НЕТ', 'ГРАДИЕНТ ЖДЁТ'],
+    bubbles: ['LOSS ПАДАЕТ', 'ЭПОХА ПРОШЛА', 'OVERFIT? НЕТ', 'ГРАДИЕНТ ЖДЁТ', 'LR ПОДОБРАН', 'GPU ГРЕЕТСЯ', 'ATTENTION!', 'DATASET ЧИСТ', 'CHECKPOINT OK', 'CUDA ЖДЁТ'],
     index: '08',
   },
 ];

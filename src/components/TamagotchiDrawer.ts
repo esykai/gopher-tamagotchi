@@ -119,6 +119,11 @@ export class TamagotchiDrawer {
   private images = new Map<string, HTMLImageElement>();
   private stars: Spark[] = [];
   private confetti: Confetti[] = [];
+  private actionBubbleKey = '';
+  private actionBubbleLine = '';
+  private idleBubbleKey = '';
+  private idleBubbleLine = '';
+  private lastLineByContext = new Map<string, number>();
 
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = SCREEN_W;
@@ -316,8 +321,15 @@ export class TamagotchiDrawer {
         rotation += Math.sin(k * Math.PI * 6) * 0.06 * (1 - k) * bounceMotion;
       }
 
-      const lines = BUBBLES[kind];
-      if (lines && lines.length > 0) bubbleText = lines[Math.floor(action.start / 997) % lines.length];
+      const actionKey = `${kind}:${action.start}:${visitor?.id ?? 'gopher'}`;
+      if (actionKey !== this.actionBubbleKey) {
+        this.actionBubbleKey = actionKey;
+        const lines = visitor
+          ? (visitor.bubbles.length > 0 ? visitor.bubbles : ['ПРИВЕТ!'])
+          : (BUBBLES[kind] ?? []);
+        this.actionBubbleLine = this.pickBubbleLine(visitor ? `visitor:${visitor.id}` : `action:${kind}`, lines);
+      }
+      if (this.actionBubbleLine) bubbleText = this.actionBubbleLine;
     }
 
     // В покое Гофер выдаёт короткие Go-приколы, а гость говорит своё
@@ -325,17 +337,27 @@ export class TamagotchiDrawer {
       if (visitor) {
         const cycle = 7;
         const phase = t % cycle;
+        const slotKey = `visitor:${visitor.id}:${state.visitor?.until ?? 0}:${Math.floor(t / cycle)}`;
+        if (slotKey !== this.idleBubbleKey) {
+          this.idleBubbleKey = slotKey;
+          const lines = visitor.bubbles.length > 0 ? visitor.bubbles : ['ПРИВЕТ!'];
+          this.idleBubbleLine = this.pickBubbleLine(`visitor:${visitor.id}`, lines);
+        }
         if (phase > 1.4 && phase < 5.8) {
-          const lines = visitor.bubbles.length > 0 ? visitor.bubbles : GO_BUBBLES;
-          bubbleText = lines[Math.floor((t + visitor.id.charCodeAt(0)) / cycle) % lines.length];
+          bubbleText = this.idleBubbleLine;
           bubbleAge = phase - 1.4;
           bubbleDuration = 4.4;
         }
       } else {
         const cycle = 13;
         const phase = t % cycle;
+        const slotKey = `gopher:${Math.floor(t / cycle)}`;
+        if (slotKey !== this.idleBubbleKey) {
+          this.idleBubbleKey = slotKey;
+          this.idleBubbleLine = this.pickBubbleLine('gopher:idle', GO_BUBBLES);
+        }
         if (phase > 4 && phase < 8.4) {
-          bubbleText = GO_BUBBLES[Math.floor(t / cycle) % GO_BUBBLES.length];
+          bubbleText = this.idleBubbleLine;
           bubbleAge = phase - 4;
           bubbleDuration = 4.4;
         }
@@ -414,6 +436,17 @@ export class TamagotchiDrawer {
     ctx.drawImage(this.overlay, 0, 0);
 
     ctx.restore();
+  }
+
+  private pickBubbleLine(context: string, lines: string[]): string {
+    if (lines.length === 0) return '';
+    const last = this.lastLineByContext.get(context) ?? -1;
+    let index = Math.floor(Math.random() * lines.length);
+    if (lines.length > 1 && index === last) {
+      index = (index + 1 + Math.floor(Math.random() * (lines.length - 1))) % lines.length;
+    }
+    this.lastLineByContext.set(context, index);
+    return lines[index];
   }
 
   private chooseEmotion(state: GameState, action: DrawerAction | null, visitor: (typeof MASCOT_BY_ID)[keyof typeof MASCOT_BY_ID] | null): { owner: SpriteOwner; emotion: Emotion } {

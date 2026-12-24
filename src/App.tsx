@@ -30,12 +30,14 @@ import { GameModal } from './components/GameModal';
 import { SHOP_ICONS } from './components/shopIcons';
 import { useGame } from './game/useGame';
 import { GO_JOKES } from './game/goJokes';
-import { GOPHER, type MascotId } from './game/mascots';
+import { GOPHER, MASCOT_BY_ID, type MascotId } from './game/mascots';
+import { spriteFor } from './game/sprites';
 import {
   ACTION_CONFIG,
   SHOP_BY_ID,
   STAT_KEYS,
   STAT_META,
+  VISIT_DURATION,
   formatEffects,
   getLevelInfo,
   getMood,
@@ -93,6 +95,11 @@ export default function App() {
   const MoodIcon = MOOD_ICONS[mood.key];
   const ToastIcon = toast ? TOAST_ICONS[toast.tone] ?? Info : Info;
   const visitorSeconds = state.visitor ? Math.max(1, Math.ceil((state.visitor.until - now) / 1000)) : 0;
+  const visitorMascot = state.visitor ? MASCOT_BY_ID[state.visitor.id] : null;
+  const visitorSprite = visitorMascot ? spriteFor(visitorMascot.id, 'joy') ?? visitorMascot.img : null;
+  const visitorProgress = state.visitor
+    ? Math.max(0, Math.min(1, (state.visitor.until - now) / VISIT_DURATION))
+    : 0;
 
   const rememberWelcome = useCallback(() => {
     if (!state.welcomed) game.dismissWelcome();
@@ -441,9 +448,9 @@ export default function App() {
                     </span>
                     {state.coins} байтиков
                   </span>
-                  {state.visitor && (
-                    <span className="guest-chip" aria-label={`В гостях: ${state.visitor.id}, осталось ${visitorSeconds} секунд`}>
-                      гость, {visitorSeconds} с
+                  {state.visitor && visitorMascot && (
+                    <span className="guest-chip" aria-label={`В гостях: ${visitorMascot.name}, осталось ${visitorSeconds} секунд`}>
+                      {visitorMascot.name}, {visitorSeconds} с
                     </span>
                   )}
                 </div>
@@ -518,6 +525,31 @@ export default function App() {
           <span>© 2026, сделано с любовью к Avito</span>
         </div>
       </footer>
+
+      {state.visitor && visitorMascot && visitorSprite && (
+        <aside
+          className="guest-dock"
+          aria-label={`Сосед в гостях: ${visitorMascot.name}, ${visitorMascot.role}. Недоступен ещё ${visitorSeconds} секунд.`}
+        >
+          <span className="guest-dock-avatar" aria-hidden="true">
+            <img src={visitorSprite} alt="" width={46} height={46} draggable={false} />
+          </span>
+          <span className="guest-dock-copy">
+            <span className="guest-dock-kicker">сосед в гостях</span>
+            <strong className="guest-dock-name">{visitorMascot.name}</strong>
+            <span className="guest-dock-role">{visitorMascot.role}</span>
+          </span>
+          <span className="guest-dock-side">
+            <span className="guest-dock-state">недоступен</span>
+            <span className="guest-dock-timer">
+              {visitorSeconds} <small>с</small>
+            </span>
+          </span>
+          <span className="guest-dock-progress" aria-hidden="true">
+            <span style={{ width: `${Math.round(visitorProgress * 100)}%` }} />
+          </span>
+        </aside>
+      )}
 
       {toast && (
         <div key={toast.id} className={`toast toast-${toast.tone}`} role="status" aria-live="polite">
